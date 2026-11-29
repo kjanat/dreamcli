@@ -16,14 +16,16 @@ template and ending with validated behavior.
 
 ## Implementation flow
 
-1. Scaffold starter files.
+1. Install DreamCLI in the existing project and scaffold starter files.
 
    ```bash
+   bun add @kjanat/dreamcli
    bunx --bun --package @kjanat/dreamcli dreamcli create mycli --out .
    ```
 
    The scaffolder detects the package manager and Vitest usage to choose either
-   a `bun:test` or Vitest starter test template.
+   a `bun:test` or Vitest starter test template. If the test imports `vitest`
+   and the project does not already declare it, run `bun add -d vitest`.
 
 2. Shape the command surface.
 
