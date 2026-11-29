@@ -1,14 +1,24 @@
 # Runtime Notes
 
-In a new project, run the CLI with `npm start -- hello Ada` or `bun src/cli.ts hello Ada`.
-Run the Vitest suite with `npm test`. The commands below are for files added with `--out`.
+After `dreamcli create mycli`, enter the generated project and install its dependencies:
 
-## Bun-first commands
+```sh
+cd mycli
+npm install
+npm start -- hello Ada
+npm test
+npm run typecheck
+```
 
-- Run CLI entrypoint: `bun mycli.ts --help`
-- Run tests: `bun test mycli.test.ts` for `bun:test`, or `bunx vitest run mycli.test.ts` for Vitest.
+With Bun, use `bun install`, `bun src/cli.ts hello Ada`, and `bunx --bun vitest run` in that directory.
 
-Use the generated paths printed by `dreamcli create` when `--out` points to another directory.
+## Files added with `--out`
+
+For `dreamcli create mycli --out tools`, run `bun tools/mycli.ts --help`.
+Run `bun test tools/mycli.test.ts` for `bun:test`, or `bunx --bun vitest run tools/mycli.test.ts` for Vitest.
+With `--json`, the result contains absolute paths in `entry` and `test`; `--no-test` omits the latter.
+The examples below use `--out .`.
+
 The scaffolder auto-detects test style:
 
 - Bun project + no detected Vitest usage: generate `bun:test` template.

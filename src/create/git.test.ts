@@ -13,7 +13,14 @@ it.skipIf(spawnSync('git', ['--version']).status !== 0)(
 		try {
 			const config = join(root, 'gitconfig');
 			writeFileSync(config, '[user]\n\tname = DreamCLI Test\n\temail = dreamcli@example.invalid\n');
-			const env = { ...process.env, GIT_CONFIG_GLOBAL: config, GIT_CONFIG_NOSYSTEM: '1' };
+			const inherited = Object.entries(process.env).filter(
+				([key]) => !key.toUpperCase().startsWith('GIT_'),
+			);
+			const env = {
+				...Object.fromEntries(inherited),
+				GIT_CONFIG_GLOBAL: config,
+				GIT_CONFIG_NOSYSTEM: '1',
+			};
 			const git = (cwd: string, ...args: string[]) =>
 				execFileSync('git', args, { cwd, env, encoding: 'utf8', stdio: 'pipe' }).trim();
 			const init = (cwd: string, extraEnv = {}) =>

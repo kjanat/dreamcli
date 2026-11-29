@@ -41,7 +41,7 @@ describe('api-index', () => {
 		expect(root?.kindGroups.find((group) => group.kind === 'function')?.symbols).toContainEqual({
 			name: 'isMainModule',
 			kind: 'function',
-			sourcePath: 'src/core/cli/index.ts',
+			sourcePath: 'src/runtime/main-module.ts',
 		});
 		expect(root?.kindGroups.find((group) => group.kind === 'interface')?.symbols).toContainEqual({
 			name: 'CLIOptions',

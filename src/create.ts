@@ -4,20 +4,10 @@
  * @module @kjanat/dreamcli/create
  */
 
-import {
-	linkSync,
-	lstatSync,
-	mkdirSync,
-	mkdtempSync,
-	readdirSync,
-	renameSync,
-	rmdirSync,
-	rmSync,
-	statSync,
-	writeFileSync,
-} from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { lstatSync, readdirSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 import { CLIError } from './core/errors/index.ts';
+import { publishFiles } from './create/publish.ts';
 import {
 	cliTemplate,
 	commandTemplate,
@@ -53,13 +43,6 @@ export interface ScaffoldResult {
 	readonly testRunner?: 'bun:test' | 'vitest';
 }
 
-function existingFile(path: string): CLIError {
-	return new CLIError(`Refusing to overwrite existing file: ${path}`, {
-		code: 'SCAFFOLD_FILE_EXISTS',
-		suggest: 'Use --force to replace the existing starter file.',
-	});
-}
-
 /** Normalize a project name for use as a package name and filename. */
 function normalizeProjectName(input: string): string | undefined {
 	const name = input
@@ -71,19 +54,6 @@ function normalizeProjectName(input: string): string | undefined {
 	}
 
 	return name;
-}
-
-function makeDirectory(path: string, created: string[]): void {
-	try {
-		mkdirSync(path);
-		created.push(path);
-	} catch (error) {
-		const { code } = error as NodeJS.ErrnoException;
-		if (code === 'EEXIST' && statSync(path, { throwIfNoEntry: false })?.isDirectory()) return;
-		if (code !== 'ENOENT' || dirname(path) === path) throw error;
-		makeDirectory(dirname(path), created);
-		makeDirectory(path, created);
-	}
 }
 
 /** Create a named npm project or add starter files to an explicit output directory. */
@@ -105,7 +75,7 @@ export function scaffold(options: ScaffoldOptions): ScaffoldResult {
 			: join(directory, project ? 'src/commands/hello.test.ts' : `${name}.test.ts`);
 	const testRunner =
 		test === undefined ? undefined : project ? 'vitest' : detectTestRunner(directory);
-	const files: { path: string; content: string; mode?: number }[] = [
+	const files: { path: string; content: string }[] = [
 		{
 			path: entry,
 			content: (project ? cliTemplate : standaloneTemplate).replace('__CLI_NAME__', name),
@@ -172,64 +142,7 @@ export function scaffold(options: ScaffoldOptions): ScaffoldResult {
 		}
 	}
 
-	for (const file of files) {
-		const { path } = file;
-		const existing = lstatSync(path, { throwIfNoEntry: false });
-		if (!existing) continue;
-		if (!existing.isFile()) {
-			throw new CLIError(`Cannot replace a path that is not a regular file: ${path}`, {
-				code: 'SCAFFOLD_NOT_A_FILE',
-			});
-		}
-		if (!options.force) throw existingFile(path);
-		file.mode = existing.mode & 0o777;
-	}
-
-	const created: string[] = [];
-	const directories: string[] = [];
-	try {
-		makeDirectory(directory, directories);
-		// Stage every file before publishing any output.
-		const staging = mkdtempSync(join(directory, '.dreamcli-'));
-		try {
-			const staged = files.map(({ path, content, mode }, index) => {
-				const source = join(staging, String(index));
-				writeFileSync(source, content, mode === undefined ? undefined : { mode });
-				return { path, source };
-			});
-
-			for (const { path, source } of staged) {
-				makeDirectory(dirname(path), directories);
-				if (options.force && !project) {
-					renameSync(source, path);
-					continue;
-				}
-				// A hard link publishes the complete file and fails if another writer won the race.
-				try {
-					linkSync(source, path);
-				} catch (error) {
-					if ((error as NodeJS.ErrnoException).code === 'EEXIST') throw existingFile(path);
-					throw error;
-				}
-				created.push(path);
-			}
-		} finally {
-			rmSync(staging, { recursive: true, force: true });
-		}
-	} catch (error) {
-		try {
-			for (const path of created) rmSync(path, { force: true });
-		} finally {
-			for (const path of directories.reverse()) {
-				try {
-					rmdirSync(path);
-				} catch {
-					// Leave directories that another writer populated intact.
-				}
-			}
-		}
-		throw error;
-	}
+	publishFiles(files, !project && options.force === true);
 
 	return {
 		name,

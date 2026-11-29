@@ -18,10 +18,10 @@ import { hello } from './commands/hello.ts';
 await cli('__CLI_NAME__').command(hello).run();
 `;
 
-export const standaloneTemplate = `import { arg, cli, command } from '@kjanat/dreamcli';
+export const standaloneTemplate = `import { arg, cli, command, isMainModule } from '@kjanat/dreamcli';
 
 ${hello}
-if (import.meta.main) {
+if (isMainModule(import.meta)) {
 	await cli('__CLI_NAME__').command(hello).run();
 }
 `;

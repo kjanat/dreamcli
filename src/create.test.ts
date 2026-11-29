@@ -1,9 +1,18 @@
 /** Verify starter generation and destination safeguards. @module */
 
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+	existsSync,
+	mkdirSync,
+	mkdtempSync,
+	readdirSync,
+	readFileSync,
+	rmSync,
+	writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { scaffold } from './create.ts';
 
@@ -65,48 +74,34 @@ describe('scaffold', () => {
 	});
 
 	it.skipIf(typeof Deno !== 'undefined' || typeof Bun !== 'undefined')(
-		'cleans up staging and partial publication failures without deleting existing directories',
+		'rolls back partial writes, rejects concurrent replacement and permits a retry',
 		() => {
-			withProject((directory) => {
-				const target = join(directory, 'project');
-				mkdirSync(target);
-				execFileSync(
-					process.execPath,
-					[
-						'-e',
-						`
-							import assert from 'node:assert/strict';
-							import fs from 'node:fs';
-							import { syncBuiltinESMExports } from 'node:module';
-							import { dirname, join } from 'node:path';
-
-							const link = fs.linkSync;
-							let calls = 0;
-							fs.linkSync = (...args) => {
-								if (++calls === 2) throw new Error('publication failed');
-								return link(...args);
-							};
-							const mkdtemp = fs.mkdtempSync;
-							fs.mkdtempSync = (prefix) => {
-								if (prefix.includes('stage-failure')) throw new Error('staging failed');
-								return mkdtemp(prefix);
-							};
-							syncBuiltinESMExports();
-							const { scaffold } = await import(${JSON.stringify(new URL('./create.ts', import.meta.url).href)});
-							const options = { name: 'project', directory: process.argv[1] };
-							assert.throws(() => scaffold(options), /publication failed/);
-							assert.deepEqual(fs.readdirSync(options.directory), []);
-							scaffold(options);
-
-							const newParent = join(dirname(options.directory), 'stage-failure');
-							assert.throws(() => scaffold({ ...options, directory: join(newParent, 'project') }), /staging failed/);
-							assert.equal(fs.existsSync(newParent), false);
-						`,
-						target,
-					],
-					{ stdio: 'pipe' },
+			withProject((out) => {
+				const fixture = fileURLToPath(
+					new URL('../tests/fixtures/scaffold-publication.mjs', import.meta.url),
 				);
-				expect(existsSync(join(target, 'src/commands/hello.test.ts'))).toBe(true);
+				const run = (scenario: string, target = out) =>
+					execFileSync(process.execPath, [fixture, scenario, target], { stdio: 'pipe' });
+
+				const nested = join(out, 'nested', 'target');
+				expect(() => run('stage', nested)).toThrow(/staging failed/);
+				expect(readdirSync(out)).toEqual([]);
+
+				expect(() => run('project')).toThrow(/Error: project publication failed/);
+				expect(readdirSync(out)).toEqual([]);
+
+				expect(() => run('create')).toThrow(/Error: second file failed/);
+				expect(readdirSync(out)).toEqual([]);
+
+				const entry = join(out, 'demo.ts');
+				writeFileSync(entry, 'original');
+				expect(() => run('replace')).toThrow(/Error: second file failed/);
+				expect(readdirSync(out)).toEqual(['demo.ts']);
+				expect(readFileSync(entry, 'utf8')).toBe('original');
+
+				const result = scaffold({ name: 'demo', out, force: true });
+				expect(result.files).toEqual([entry, join(out, 'demo.test.ts')]);
+				expect(readdirSync(out).sort()).toEqual(['demo.test.ts', 'demo.ts']);
 			});
 		},
 	);

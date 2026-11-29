@@ -2,7 +2,7 @@
 
 ## Goal
 
-Build a consumer-facing CLI app with DreamCLI 3.x, starting from a working
+Build a consumer-facing CLI app with DreamCLI, starting from a working
 template and ending with validated behavior.
 
 ## Inputs to confirm
@@ -10,7 +10,7 @@ template and ending with validated behavior.
 - CLI name (positional argument).
 - Surface shape (`single` or `multi`).
 - Whether tests should be skipped (`--no-test`).
-- Runtime the user runs on (Bun, npm/tsx, Deno).
+- Runtime the user runs on (Bun, Node, Deno).
 - Whether the CLI needs machine-readable output, config files, or prompts —
   each adds declarations to the schema rather than code to the action.
 
@@ -19,7 +19,7 @@ template and ending with validated behavior.
 1. Scaffold starter files.
 
    ```bash
-   bunx --package @kjanat/dreamcli dreamcli create mycli --out .
+   bunx --bun --package @kjanat/dreamcli dreamcli create mycli --out .
    ```
 
    The scaffolder detects the package manager and Vitest usage to choose either
@@ -54,7 +54,7 @@ template and ending with validated behavior.
    bun ./mycli.ts --help
    bun ./mycli.ts --json | jq .      # stdout must parse
    bun test ./mycli.test.ts       # for bun:test
-   bunx vitest run ./mycli.test.ts # for Vitest
+   bunx --bun vitest run ./mycli.test.ts # for Vitest
    ```
 
 ## Done criteria
