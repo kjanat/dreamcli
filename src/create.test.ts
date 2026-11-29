@@ -64,6 +64,53 @@ describe('scaffold', () => {
 		});
 	});
 
+	it.skipIf(typeof Deno !== 'undefined' || typeof Bun !== 'undefined')(
+		'cleans up staging and partial publication failures without deleting existing directories',
+		() => {
+			withProject((directory) => {
+				const target = join(directory, 'project');
+				mkdirSync(target);
+				execFileSync(
+					process.execPath,
+					[
+						'-e',
+						`
+							import assert from 'node:assert/strict';
+							import fs from 'node:fs';
+							import { syncBuiltinESMExports } from 'node:module';
+							import { dirname, join } from 'node:path';
+
+							const link = fs.linkSync;
+							let calls = 0;
+							fs.linkSync = (...args) => {
+								if (++calls === 2) throw new Error('publication failed');
+								return link(...args);
+							};
+							const mkdtemp = fs.mkdtempSync;
+							fs.mkdtempSync = (prefix) => {
+								if (prefix.includes('stage-failure')) throw new Error('staging failed');
+								return mkdtemp(prefix);
+							};
+							syncBuiltinESMExports();
+							const { scaffold } = await import(${JSON.stringify(new URL('./create.ts', import.meta.url).href)});
+							const options = { name: 'project', directory: process.argv[1] };
+							assert.throws(() => scaffold(options), /publication failed/);
+							assert.deepEqual(fs.readdirSync(options.directory), []);
+							scaffold(options);
+
+							const newParent = join(dirname(options.directory), 'stage-failure');
+							assert.throws(() => scaffold({ ...options, directory: join(newParent, 'project') }), /staging failed/);
+							assert.equal(fs.existsSync(newParent), false);
+						`,
+						target,
+					],
+					{ stdio: 'pipe' },
+				);
+				expect(existsSync(join(target, 'src/commands/hello.test.ts'))).toBe(true);
+			});
+		},
+	);
+
 	it('adds starter files under a nested destination in a Bun project', () => {
 		withProject((directory) => {
 			writeFileSync(join(directory, 'bun.lock'), '{}');

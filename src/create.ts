@@ -11,7 +11,9 @@ import {
 	mkdtempSync,
 	readdirSync,
 	renameSync,
+	rmdirSync,
 	rmSync,
+	statSync,
 	writeFileSync,
 } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -69,6 +71,19 @@ function normalizeProjectName(input: string): string | undefined {
 	}
 
 	return name;
+}
+
+function makeDirectory(path: string, created: string[]): void {
+	try {
+		mkdirSync(path);
+		created.push(path);
+	} catch (error) {
+		const { code } = error as NodeJS.ErrnoException;
+		if (code === 'EEXIST' && statSync(path, { throwIfNoEntry: false })?.isDirectory()) return;
+		if (code !== 'ENOENT' || dirname(path) === path) throw error;
+		makeDirectory(dirname(path), created);
+		makeDirectory(path, created);
+	}
 }
 
 /** Create a named npm project or add starter files to an explicit output directory. */
@@ -170,37 +185,50 @@ export function scaffold(options: ScaffoldOptions): ScaffoldResult {
 		file.mode = existing.mode & 0o777;
 	}
 
-	mkdirSync(directory, { recursive: true });
-	// Stage every file before publishing any output.
-	const staging = mkdtempSync(join(directory, '.dreamcli-'));
 	const created: string[] = [];
+	const directories: string[] = [];
 	try {
-		const staged = files.map(({ path, content, mode }, index) => {
-			const source = join(staging, String(index));
-			writeFileSync(source, content, mode === undefined ? undefined : { mode });
-			return { path, source };
-		});
+		makeDirectory(directory, directories);
+		// Stage every file before publishing any output.
+		const staging = mkdtempSync(join(directory, '.dreamcli-'));
+		try {
+			const staged = files.map(({ path, content, mode }, index) => {
+				const source = join(staging, String(index));
+				writeFileSync(source, content, mode === undefined ? undefined : { mode });
+				return { path, source };
+			});
 
-		for (const { path, source } of staged) {
-			mkdirSync(dirname(path), { recursive: true });
-			if (options.force && !project) {
-				renameSync(source, path);
-				continue;
+			for (const { path, source } of staged) {
+				makeDirectory(dirname(path), directories);
+				if (options.force && !project) {
+					renameSync(source, path);
+					continue;
+				}
+				// A hard link publishes the complete file and fails if another writer won the race.
+				try {
+					linkSync(source, path);
+				} catch (error) {
+					if ((error as NodeJS.ErrnoException).code === 'EEXIST') throw existingFile(path);
+					throw error;
+				}
+				created.push(path);
 			}
-			// A hard link publishes the complete file and fails if another writer won the race.
-			try {
-				linkSync(source, path);
-			} catch (error) {
-				if ((error as NodeJS.ErrnoException).code === 'EEXIST') throw existingFile(path);
-				throw error;
-			}
-			created.push(path);
+		} finally {
+			rmSync(staging, { recursive: true, force: true });
 		}
 	} catch (error) {
-		for (const path of created) rmSync(path, { force: true });
+		try {
+			for (const path of created) rmSync(path, { force: true });
+		} finally {
+			for (const path of directories.reverse()) {
+				try {
+					rmdirSync(path);
+				} catch {
+					// Leave directories that another writer populated intact.
+				}
+			}
+		}
 		throw error;
-	} finally {
-		rmSync(staging, { recursive: true, force: true });
 	}
 
 	return {

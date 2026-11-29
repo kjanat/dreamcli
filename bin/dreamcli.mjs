@@ -76,7 +76,8 @@ const create = command('create')
 	});
 
 await cli('dreamcli')
-	.version(DREAMCLI_VERSION)
+	.manifest({ from: import.meta, files: ['package.json'] })
+	.links()
 	.description('Create a project with DreamCLI')
 	.command(create)
 	.run();
