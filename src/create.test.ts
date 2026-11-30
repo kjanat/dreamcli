@@ -14,6 +14,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import type { ScaffoldOptions } from './create.ts';
 import { scaffold } from './create.ts';
 
 function withProject(test: (directory: string) => void): void {
@@ -25,20 +26,21 @@ function withProject(test: (directory: string) => void): void {
 	}
 }
 
+function runScaffold(cwd: string, options: ScaffoldOptions) {
+	return execFileSync(
+		process.execPath,
+		[
+			...(typeof Deno === 'undefined' ? ['-e'] : ['eval', '--ext=mjs']),
+			`import { scaffold } from ${JSON.stringify(new URL('./create.ts', import.meta.url).href)}; scaffold(${JSON.stringify(options)});`,
+		],
+		{ cwd, stdio: 'pipe' },
+	);
+}
+
 describe('scaffold', () => {
 	it('creates a runnable npm project by default without touching an existing directory', () => {
 		withProject((directory) => {
-			const run = (options: { name: string; test?: boolean; force?: boolean }) =>
-				execFileSync(
-					process.execPath,
-					[
-						...(typeof Deno === 'undefined' ? ['-e'] : ['eval', '--ext=mjs']),
-						`import { scaffold } from ${JSON.stringify(new URL('./create.ts', import.meta.url).href)}; scaffold(${JSON.stringify(options)});`,
-					],
-					{ cwd: directory, stdio: 'pipe' },
-				);
-
-			run({ name: 'My CLI' });
+			runScaffold(directory, { name: 'My CLI' });
 			const packageFile = join(directory, 'my-cli', 'package.json');
 			const manifest = readFileSync(packageFile, 'utf8');
 			expect(JSON.parse(manifest)).toMatchObject({
@@ -49,16 +51,32 @@ describe('scaffold', () => {
 				devDependencies: { vitest: expect.any(String) },
 			});
 			expect(existsSync(join(directory, 'my-cli', 'src/commands/hello.test.ts'))).toBe(true);
-			expect(() => run({ name: 'my-cli', force: true })).toThrow(/not empty/);
+			expect(() => runScaffold(directory, { name: 'my-cli', force: true })).toThrow(/not empty/);
 			expect(readFileSync(packageFile, 'utf8')).toBe(manifest);
 
-			run({ name: 'no-test', test: false });
+			runScaffold(directory, { name: 'no-test', test: false });
 			const withoutTests = JSON.parse(
 				readFileSync(join(directory, 'no-test', 'package.json'), 'utf8'),
 			);
 			expect(withoutTests.scripts).toEqual({ start: 'node src/cli.ts', typecheck: 'tsc --noEmit' });
 			expect(withoutTests.devDependencies.vitest).toBeUndefined();
 			expect(existsSync(join(directory, 'no-test', 'src/commands/hello.test.ts'))).toBe(false);
+		});
+	});
+
+	it('rejects a blank destination before resolving it to the working directory', () => {
+		withProject((cwd) => {
+			const entry = join(cwd, 'demo.ts');
+			writeFileSync(entry, 'keep this file');
+			for (const target of ['', '   ']) {
+				for (const destination of [{ out: target }, { directory: target }]) {
+					expect(() => runScaffold(cwd, { name: 'demo', ...destination, force: true })).toThrow(
+						/Provide a non-empty destination directory/,
+					);
+				}
+			}
+			expect(readFileSync(entry, 'utf8')).toBe('keep this file');
+			expect(readdirSync(cwd)).toEqual(['demo.ts']);
 		});
 	});
 

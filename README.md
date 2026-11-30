@@ -84,7 +84,8 @@ mycli/
         └── hello.test.ts
 ```
 
-`dreamcli init` is an alias. In a terminal, an omitted path prompts for a directory.
+In a terminal, `npx @kjanat/dreamcli` asks where to create the project and prints the commands
+to install dependencies and run the starter. `dreamcli init` is an alias for `dreamcli create`.
 Non-interactive runs require a path. Use `.` explicitly to create in an empty current
 directory, where the CLI asks for confirmation unless you pass `--yes`.
 

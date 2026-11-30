@@ -67,7 +67,15 @@ export function scaffold(options: ScaffoldOptions): ScaffoldResult {
 	}
 
 	const project = options.out === undefined;
-	const directory = resolve(options.out ?? options.directory ?? name);
+	const target = options.out ?? options.directory ?? name;
+	if (target.trim() === '') {
+		throw new CLIError('Provide a non-empty destination directory.', {
+			code: 'SCAFFOLD_EMPTY_DIRECTORY',
+			exitCode: 2,
+			suggest: 'Use . to select the current directory explicitly.',
+		});
+	}
+	const directory = resolve(target);
 	const entry = join(directory, project ? 'src/cli.ts' : `${name}.ts`);
 	const test =
 		options.test === false

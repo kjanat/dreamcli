@@ -4,7 +4,9 @@ const hello = `export const hello = command('hello')
 	.description('Say hello')
 	.arg('name', arg.string().default('World').describe('Who to greet'))
 	.action(({ args, out }) => {
-		out.log(\`Hello, \${args.name}!\`);
+		const message = \`Hello, \${args.name}!\`;
+		if (out.jsonMode) out.json({ message });
+		else out.log(message);
 	});
 `;
 
@@ -18,10 +20,23 @@ import { hello } from './commands/hello.ts';
 await cli('__CLI_NAME__').command(hello).run();
 `;
 
-export const standaloneTemplate = `import { arg, cli, command, isMainModule } from '@kjanat/dreamcli';
+export const standaloneTemplate = `import { realpathSync } from 'node:fs';
+import { argv } from 'node:process';
+import { arg, cli, command } from '@kjanat/dreamcli';
 
 ${hello}
-if (isMainModule(import.meta)) {
+// Node 24.0 and 24.1 predate import.meta.main.
+function isNodeEntry(): boolean {
+	const entry = argv[1];
+	if (!entry) return false;
+	try {
+		return realpathSync(entry) === import.meta.filename;
+	} catch {
+		return false;
+	}
+}
+
+if (import.meta.main ?? isNodeEntry()) {
 	await cli('__CLI_NAME__').command(hello).run();
 }
 `;
@@ -35,5 +50,13 @@ it('greets the name passed on the command line', async () => {
 
 	expect(result.exitCode).toBe(0);
 	expect(result.stdout).toEqual(['Hello, Jalapeño!\\n']);
+});
+
+it('writes a JSON greeting to stdout with --json', async () => {
+	const result = await runCommand(hello, ['Jalapeño', '--json']);
+
+	expect(result.exitCode).toBe(0);
+	expect(JSON.parse(result.stdout.join(''))).toEqual({ message: 'Hello, Jalapeño!' });
+	expect(result.stderr).toEqual([]);
 });
 `;
