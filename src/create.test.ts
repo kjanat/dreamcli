@@ -12,8 +12,8 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { publishFiles } from './create/publish.ts';
 import type { ScaffoldOptions } from './create.ts';
 import { scaffold } from './create.ts';
 
@@ -91,38 +91,54 @@ describe('scaffold', () => {
 		});
 	});
 
-	it.skipIf(typeof Deno !== 'undefined' || typeof Bun !== 'undefined')(
-		'rolls back partial writes, rejects concurrent replacement and permits a retry',
-		() => {
-			withProject((out) => {
-				const fixture = fileURLToPath(
-					new URL('../tests/fixtures/scaffold-publication.mjs', import.meta.url),
-				);
-				const run = (scenario: string, target = out) =>
-					execFileSync(process.execPath, [fixture, scenario, target], { stdio: 'pipe' });
+	it('leaves another publisher’s entry intact when a forced scaffold cannot acquire its lock', () => {
+		withProject((cwd) => {
+			const entry = join(cwd, 'demo.ts');
+			const lock = `${entry}.dreamcli-lock`;
+			mkdirSync(lock);
+			writeFileSync(entry, 'first publisher');
+			const options = { name: 'demo', out: cwd, force: true };
+			expect(() => runScaffold(cwd, options)).toThrow(/destination is locked/);
+			expect(readFileSync(entry, 'utf8')).toBe('first publisher');
+			expect(existsSync(join(cwd, 'demo.test.ts'))).toBe(false);
+			expect(existsSync(lock)).toBe(true);
 
-				const nested = join(out, 'nested', 'target');
-				expect(() => run('stage', nested)).toThrow(/staging failed/);
-				expect(readdirSync(out)).toEqual([]);
+			rmSync(lock, { recursive: true });
+			expect(scaffold(options).files).toEqual([entry, join(cwd, 'demo.test.ts')]);
+		});
+	});
 
-				expect(() => run('project')).toThrow(/Error: project publication failed/);
-				expect(readdirSync(out)).toEqual([]);
+	it('restores replaced files and removes new files when publication fails after staging', () => {
+		withProject((cwd) => {
+			const entry = join(cwd, 'demo.ts');
+			writeFileSync(entry, 'original');
+			// Staging the child creates its parent. Publishing a file at that same path must fail.
+			const paths = [entry, join(cwd, 'new.ts'), join(cwd, 'parent'), join(cwd, 'parent/child.ts')];
+			const files = paths.map((path) => ({ path, content: 'replacement' }));
+			expect(() => publishFiles(files, true)).toThrow(/Refusing to overwrite existing file/);
+			expect(readdirSync(cwd)).toEqual(['demo.ts']);
+			expect(readFileSync(entry, 'utf8')).toBe('original');
+			publishFiles(files.slice(0, 2), true);
+			expect(readFileSync(entry, 'utf8')).toBe('replacement');
+		});
+	});
 
-				expect(() => run('create')).toThrow(/Error: second file failed/);
-				expect(readdirSync(out)).toEqual([]);
-
-				const entry = join(out, 'demo.ts');
-				writeFileSync(entry, 'original');
-				expect(() => run('replace')).toThrow(/Error: second file failed/);
-				expect(readdirSync(out)).toEqual(['demo.ts']);
-				expect(readFileSync(entry, 'utf8')).toBe('original');
-
-				const result = scaffold({ name: 'demo', out, force: true });
-				expect(result.files).toEqual([entry, join(out, 'demo.test.ts')]);
-				expect(readdirSync(out).sort()).toEqual(['demo.test.ts', 'demo.ts']);
-			});
-		},
-	);
+	it('cleans up newly created directories when staging is interrupted', () => {
+		withProject((cwd) => {
+			const occupied = join(cwd, 'occupied');
+			mkdirSync(occupied);
+			expect(() =>
+				publishFiles(
+					[
+						{ path: join(cwd, 'nested/deeper/entry.ts'), content: 'new' },
+						{ path: occupied, content: 'cannot replace a directory' },
+					],
+					true,
+				),
+			).toThrow(/regular file/);
+			expect(readdirSync(cwd)).toEqual(['occupied']);
+		});
+	});
 
 	it('adds starter files under a nested destination in a Bun project', () => {
 		withProject((directory) => {
