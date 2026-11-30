@@ -327,7 +327,7 @@ if (!ctx.jsonMode && ctx.verbosity !== 'quiet')
 
 The returned `color` is the same gated palette the channel will expose as
 `out.color` (`ctx.color.isColorSupported` is the boolean form), and
-`ctx.isHyperlinkSupported` uses the same precedence as the help header: explicit
+`ctx.isHyperlinkSupported` is false in JSON mode. Otherwise it follows the help header: explicit
 `--no-hyperlinks` / `--hyperlinks` flags, then `NO_HYPERLINKS`, then
 `FORCE_HYPERLINKS`, and finally TTY detection.
 

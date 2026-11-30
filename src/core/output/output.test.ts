@@ -248,6 +248,15 @@ describe('isHyperlinkSupported', () => {
 		expect(plain.color.link(url, 'docs')).toBe('docs');
 	});
 
+	it('keeps JSON string values plain on a TTY, including when links are forced', () => {
+		for (const options of [{}, { hyperlinks: true }]) {
+			const [out, captured] = createCaptureOutput({ isTTY: true, jsonMode: true, ...options });
+			out.json({ name: out.color.link('https://example.com/', 'Scotch Bonnet') });
+			expect(out.isHyperlinkSupported).toBe(false);
+			expect(JSON.parse(captured.stdout.join(''))).toEqual({ name: 'Scotch Bonnet' });
+		}
+	});
+
 	it('explicit hyperlinks option wins over isTTY', () => {
 		expect(createOutput({ isTTY: false, hyperlinks: true }).isHyperlinkSupported).toBe(true);
 		expect(createOutput({ isTTY: true, hyperlinks: false }).isHyperlinkSupported).toBe(false);

@@ -253,7 +253,7 @@ interface Out {
 	/**
 	 * Whether OSC 8 terminal hyperlinks should be emitted.
 	 *
-	 * Honors explicit `--no-hyperlinks`/`--hyperlinks` argv flags first, then
+	 * False in JSON mode. Otherwise honors explicit `--no-hyperlinks`/`--hyperlinks` flags, then
 	 * `NO_HYPERLINKS`, then `FORCE_HYPERLINKS`, falling back to `isTTY`.
 	 * `out.color.link(url, label)` applies this policy automatically.
 	 */

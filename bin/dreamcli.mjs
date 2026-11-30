@@ -61,14 +61,16 @@ const create = command('create')
 		const interactive = project && !yes && !out.jsonMode && terminal;
 
 		let target = args.directory;
-		if (!target && interactive) {
+		if (target === undefined && interactive) {
 			target = await ask(
 				prompt.input({
 					message: 'Where should I create your CLI?',
+					empty: 'accept',
+					trim: false,
 				}),
 			);
 		}
-		if (!target) {
+		if (!target?.trim()) {
 			throw new CLIError(
 				project ? 'Provide a project directory.' : 'Provide a CLI name with --out.',
 				{

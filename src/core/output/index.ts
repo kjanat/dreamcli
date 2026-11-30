@@ -123,12 +123,12 @@ interface OutputOptions {
 	/**
 	 * Resolved OSC 8 hyperlink support for `out.isHyperlinkSupported`.
 	 *
-	 * When set, this wins over the `isTTY` fallback. Callers pass the
+	 * JSON mode disables hyperlinks. Otherwise this overrides the `isTTY` fallback. Callers pass the
 	 * `NO_HYPERLINKS`/`FORCE_HYPERLINKS` (and `--no-hyperlinks`/`--hyperlinks`)
 	 * decision here via {@linkcode resolveHyperlinkOverride}, keeping `process`
 	 * access out of the output layer.
 	 *
-	 * @defaultValue `isTTY`
+	 * @defaultValue `!jsonMode && isTTY`
 	 */
 	readonly hyperlinks?: boolean;
 }
@@ -215,9 +215,7 @@ function resolveOptions(options?: OutputOptions): ResolvedOutputOptions {
 		// Explicit `color` wins; otherwise gate on TTY, JSON mode, and
 		// environment support (NO_COLOR/FORCE_COLOR/--no-color/--color/CI).
 		color: options?.color ?? (isTTY && !jsonMode && isColorSupported),
-		// Explicit `hyperlinks` (the caller-resolved env/argv override) wins;
-		// otherwise fall back to TTY.
-		isHyperlinkSupported: options?.hyperlinks ?? isTTY,
+		isHyperlinkSupported: !jsonMode && (options?.hyperlinks ?? isTTY),
 	};
 }
 
