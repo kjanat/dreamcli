@@ -28,7 +28,9 @@ function nextSteps(directory, test) {
 		}
 	}
 	if (detectRuntime() === 'bun') {
-		commands.push('bun install', 'bun src/cli.ts hello Jalapeño');
+		// Bun treats '?' in the absolute entry path as a query. The Node start script handles it.
+		const start = directory.includes('?') ? 'bun run start' : 'bun src/cli.ts';
+		commands.push('bun install', `${start} hello Jalapeño`);
 		if (test) commands.push('bun run test');
 	} else {
 		commands.push('npm install', 'npm start -- hello Jalapeño');
