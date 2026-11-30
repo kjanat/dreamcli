@@ -6,7 +6,7 @@ const hello = `export const hello = command('hello')
 	.action(({ args, out }) => {
 		const message = \`Hello, \${args.name}!\`;
 		if (out.jsonMode) out.json({ message });
-		else out.log(message);
+		else out.log(out.color.green(message));
 	});
 `;
 
@@ -17,7 +17,12 @@ ${hello}`;
 export const cliTemplate = `import { cli } from '@kjanat/dreamcli';
 import { hello } from './commands/hello.ts';
 
-await cli('__CLI_NAME__').command(hello).run();
+await cli('__CLI_NAME__')
+	.manifest({ from: import.meta })
+	.links()
+	.help({ commandHeader: true })
+	.command(hello)
+	.run();
 `;
 
 export const standaloneTemplate = `import { realpathSync } from 'node:fs';
@@ -37,7 +42,12 @@ function isNodeEntry(): boolean {
 }
 
 if (isMainModule(import.meta) || (import.meta.main === undefined && isNodeEntry())) {
-	await cli('__CLI_NAME__').command(hello).run();
+	await cli('__CLI_NAME__')
+		.manifest({ from: import.meta })
+		.links()
+		.help({ commandHeader: true })
+		.command(hello)
+		.run();
 }
 `;
 

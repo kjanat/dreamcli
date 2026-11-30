@@ -292,7 +292,7 @@ class OutputChannel implements Out {
 		this.verbosity = this.policy.verbosity;
 		this.isTTY = options.isTTY;
 		this.terminalSize = options.terminalSize;
-		this.color = createColors(options.color);
+		this.color = createColors(options.color, options.isHyperlinkSupported);
 		this.isHyperlinkSupported = options.isHyperlinkSupported;
 
 		// Bind methods to the instance so they keep working when destructured

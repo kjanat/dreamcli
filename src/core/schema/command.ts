@@ -255,8 +255,7 @@ interface Out {
 	 *
 	 * Honors explicit `--no-hyperlinks`/`--hyperlinks` argv flags first, then
 	 * `NO_HYPERLINKS`, then `FORCE_HYPERLINKS`, falling back to `isTTY`.
-	 * Handlers rendering their own `out.color.link(...)` output can gate on
-	 * this to keep OSC 8 escapes out of piped or opted-out contexts.
+	 * `out.color.link(url, label)` applies this policy automatically.
 	 */
 	readonly isHyperlinkSupported: boolean;
 

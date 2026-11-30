@@ -153,7 +153,9 @@ describe('scaffold', () => {
 				files: [join(out, 'my-cli.ts'), join(out, 'my-cli.test.ts')],
 				testRunner: 'bun:test',
 			});
-			expect(readFileSync(result.entry, 'utf8')).toContain("cli('my-cli').command(hello)");
+			const entry = readFileSync(result.entry, 'utf8');
+			expect(entry).toContain("cli('my-cli')");
+			expect(entry).toContain('.command(hello)');
 			expect(readFileSync(join(out, 'my-cli.test.ts'), 'utf8')).toContain("from 'bun:test'");
 		});
 	});

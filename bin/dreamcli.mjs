@@ -3,6 +3,7 @@
 /** DreamCLI's package executable. @module */
 
 import { basename, relative, resolve, sep } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { arg, CLIError, cli, command, flag } from '@kjanat/dreamcli';
 import { scaffold } from '@kjanat/dreamcli/create';
 import { prompt } from '@kjanat/dreamcli/prompt';
@@ -99,14 +100,17 @@ const create = command('create')
 			out.json({ ...result, ...(git && { git }) });
 			return;
 		}
-		out.log(project ? `Created ${target}` : `Created ${relative(adapter.cwd, result.entry)}`);
+		const destination = project ? directory : result.entry;
+		const label = out.color.cyan(project ? target : relative(adapter.cwd, destination));
+		out.log(`Created ${out.color.link(pathToFileURL(destination), label)}`);
 		if (git?.error) out.warn(`Git: ${git.error}`);
 		if (project) out.status(`\n${nextSteps(directory, result.test)}`);
 	});
 
 const app = cli('dreamcli')
-	.manifest({ from: import.meta, files: ['package.json'] })
+	.manifest({ from: import.meta })
 	.links()
+	.help({ commandHeader: true })
 	.description('Create a project with DreamCLI');
 
 const program = terminal && adapter.argv.length === 2 ? app.default(create) : app.command(create);
