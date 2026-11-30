@@ -29,7 +29,7 @@ function nextSteps(directory, test) {
 	}
 	if (detectRuntime() === 'bun') {
 		commands.push('bun install', 'bun src/cli.ts hello Jalapeño');
-		if (test) commands.push('bunx --bun vitest run');
+		if (test) commands.push('bun run test');
 	} else {
 		commands.push('npm install', 'npm start -- hello Jalapeño');
 		if (test) commands.push('npm test');

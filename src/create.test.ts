@@ -64,6 +64,15 @@ describe('scaffold', () => {
 		});
 	});
 
+	it('uses native imports for Vitest in a project under a hash-marked parent directory', () => {
+		withProject((cwd) => {
+			const directory = join(cwd, 'Peppers #5', 'cli');
+			scaffold({ name: 'peppers', directory });
+			const manifest = JSON.parse(readFileSync(join(directory, 'package.json'), 'utf8'));
+			expect(manifest.scripts.test).toBe('vitest run --experimental.viteModuleRunner=false');
+		});
+	});
+
 	it('rejects a blank destination before resolving it to the working directory', () => {
 		withProject((cwd) => {
 			const entry = join(cwd, 'demo.ts');

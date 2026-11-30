@@ -101,6 +101,10 @@ export function scaffold(options: ScaffoldOptions): ScaffoldResult {
 	}
 
 	if (project) {
+		// Vite interprets these characters in module IDs. Native imports preserve the path.
+		const testScript = /[#?*]/.test(directory)
+			? 'vitest run --experimental.viteModuleRunner=false'
+			: 'vitest run';
 		const manifest = {
 			name,
 			version: '0.1.0',
@@ -109,7 +113,7 @@ export function scaffold(options: ScaffoldOptions): ScaffoldResult {
 			scripts: {
 				start: 'node src/cli.ts',
 				typecheck: 'tsc --noEmit',
-				...(test !== undefined && { test: 'vitest run' }),
+				...(test !== undefined && { test: testScript }),
 			},
 			engines: { node: '>=22.22.2' },
 			dependencies: {
