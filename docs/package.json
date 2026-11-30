@@ -31,6 +31,6 @@
 		"vitepress": "next",
 		"vitest": "catalog:",
 		"vscode-jsonrpc": "10.0.2",
-		"wrangler": "4.169.0"
+		"wrangler": "4.169.1"
 	}
 }
