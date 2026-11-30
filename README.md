@@ -67,7 +67,7 @@ Create a TypeScript CLI project in a new or empty directory:
 npm exec --package=@kjanat/dreamcli -- dreamcli create mycli
 cd mycli
 npm install
-npm start -- hello Ada
+npm start -- hello Satan
 npm test
 npm run typecheck
 ```

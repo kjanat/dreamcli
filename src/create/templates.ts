@@ -31,9 +31,9 @@ import { expect, it } from '__TEST_RUNNER__';
 import { hello } from '__COMMAND_FILE__';
 
 it('greets the name passed on the command line', async () => {
-	const result = await runCommand(hello, ['Ada']);
+	const result = await runCommand(hello, ['Satan']);
 
 	expect(result.exitCode).toBe(0);
-	expect(result.stdout).toEqual(['Hello, Ada!\\n']);
+	expect(result.stdout).toEqual(['Hello, Satan!\\n']);
 });
 `;

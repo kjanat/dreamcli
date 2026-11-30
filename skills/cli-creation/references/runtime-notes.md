@@ -5,12 +5,12 @@ After `dreamcli create mycli`, enter the generated project and install its depen
 ```sh
 cd mycli
 npm install
-npm start -- hello Ada
+npm start -- hello Satan
 npm test
 npm run typecheck
 ```
 
-With Bun, use `bun install`, `bun src/cli.ts hello Ada`, and `bunx --bun vitest run` in that directory.
+With Bun, use `bun install`, `bun src/cli.ts hello Satan`, and `bunx --bun vitest run` in that directory.
 
 ## Files added with `--out`
 
