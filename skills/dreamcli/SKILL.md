@@ -1,24 +1,15 @@
 ---
-name: cli-creation
+name: dreamcli
 description: Build consumer-facing DreamCLI CLIs from scratch with Bun-first workflows and typed patterns. Use when asked to scaffold or implement a new @kjanat/dreamcli command-line app, add commands/flags/args/prompts/output/testing, or create starter files/tests for DreamCLI users.
 ---
 
-# CLI Creation
+# DreamCLI
 
 ## Overview
 
 Create runnable DreamCLI starter CLIs and extend them with typed command
 patterns. This skill covers user-facing app code built **on** DreamCLI, not
 DreamCLI framework internals.
-
-The baseline examples target DreamCLI 4.0. For argv transforms, check the installed
-`CLIPluginHooks` type for `transformArgv` before generating code.
-
-Version 3 removed the DSL, made the default command the
-root surface, and added a large typed-flag surface. Version 4 gave both
-factories the same sources, so `.stdin()`, `.env()`, `.config()`, and
-`.prompt()` are available on flags and positionals alike. Snippets below assume
-both.
 
 ## Quick Start
 
@@ -41,38 +32,26 @@ both.
 
 ## Looking Things Up
 
-Prefer these over recalling API shapes from memory; they reflect the installed
-or published version rather than training data.
+Use JSR's source-level API docs for the exact installed release. DreamCLI ships
+the same release version on npm and JSR. From the consuming project after install:
 
-**The API, offline-ish, no repo needed.** If `deno` is on the system this works
-regardless of whether the project installed from npm or JSR:
-
-```bash
-deno doc jsr:@kjanat/dreamcli 2>/dev/null                    # root entry: builders, parsing, help, errors, every public type
-deno doc jsr:@kjanat/dreamcli/completion 2>/dev/null         # one subpath at a time; also /config, /json-schema, /prompt, /testkit, /runtime, /version, /schema
-deno doc --json jsr:@kjanat/dreamcli 2>/dev/null             # machine-readable, for scripted lookups
-deno doc --filter=CLIBuilder jsr:@kjanat/dreamcli 2>/dev/null # one symbol
+```sh
+version=$(node -p "require('@kjanat/dreamcli/package.json').version")
+deno doc --quiet --filter=command "jsr:@kjanat/dreamcli@$version"
+deno doc --quiet --filter=runCommand "jsr:@kjanat/dreamcli@$version/testkit"
 ```
 
-`2>/dev/null` matters: deno writes download and type-check progress to stderr,
-which otherwise swamps the documentation output.
+Use `--json` for structured documentation, or omit `--filter` to list exports.
+For a JSR-only project, use the exact version resolved in `deno.lock`.
 
-Pin a version with `jsr:@kjanat/dreamcli@5.1.0` when the project is not on
-latest. `--filter` takes a declaration name; it prints nothing for a name that
-does not exist, which is itself a useful signal.
+The website tracks current guides. Find a page in the index, then request its
+authored Markdown using content negotiation or the direct raw URL:
 
-**The docs site, as markdown.** Every page is authored markdown served under
-`/raw/`, and any page URL returns markdown under content negotiation:
-
-```bash
-curl -s https://dreamcli.kjanat.dev/llms.txt        # index of every page, one line each
-curl -s https://dreamcli.kjanat.dev/llms-full.txt   # every page concatenated (~250 kB)
-curl -s https://dreamcli.kjanat.dev/raw/guide/flags # one page, authored markdown
-curl -sH 'Accept: text/markdown' https://dreamcli.kjanat.dev/guide/flags
+```sh
+curl -fsSL https://dreamcli.kjanat.dev/llms.txt
+curl -fsSL -H 'Accept: text/markdown' https://dreamcli.kjanat.dev/guide/flags
+curl -fsSL https://dreamcli.kjanat.dev/raw/guide/flags
 ```
-
-Start from `llms.txt` to find the right page, then fetch that page rather than
-pulling `llms-full.txt` into context.
 
 ## Grounding Sources
 

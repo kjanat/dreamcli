@@ -14,7 +14,9 @@ export const commandTemplate = `import { arg, command } from '@kjanat/dreamcli';
 
 ${hello}`;
 
-export const cliTemplate = `import { cli } from '@kjanat/dreamcli';
+export const cliTemplate = `#!/usr/bin/env node
+
+import { cli } from '@kjanat/dreamcli';
 import { hello } from './commands/hello.ts';
 
 await cli('__CLI_NAME__')

@@ -10,7 +10,7 @@ npm test
 npm run typecheck
 ```
 
-With Bun, use `bun install`, `bun src/cli.ts hello Jalapeño`, and `bunx --bun vitest run` in that directory.
+With Bun, use `bun install`, `bun src/cli.ts hello Jalapeño`, and `bun run test` in that directory. Build the executable with `bun run build`.
 
 ## Files added with `--out`
 

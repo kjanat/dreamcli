@@ -12,6 +12,7 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { publishFiles } from './create/publish.ts';
 import type { ScaffoldOptions } from './create.ts';
@@ -58,9 +59,51 @@ describe('scaffold', () => {
 			const withoutTests = JSON.parse(
 				readFileSync(join(directory, 'no-test', 'package.json'), 'utf8'),
 			);
-			expect(withoutTests.scripts).toEqual({ start: 'node src/cli.ts', typecheck: 'tsc --noEmit' });
+			expect(withoutTests.scripts).toMatchObject({
+				start: 'node src/cli.ts',
+				typecheck: 'tsc --noEmit',
+				build: 'tsdown',
+			});
+			expect(withoutTests.scripts.test).toBeUndefined();
 			expect(withoutTests.devDependencies.vitest).toBeUndefined();
 			expect(existsSync(join(directory, 'no-test', 'src/commands/hello.test.ts'))).toBe(false);
+		});
+	});
+
+	it('writes build metadata, project guidance and the bundled skill together', () => {
+		withProject((directory) => {
+			const skillDirectory = fileURLToPath(new URL('../skills/dreamcli/', import.meta.url));
+			const metadata = {
+				author: { name: 'Pepper Farmer', email: 'pepper@example.invalid' },
+				repository: 'https://github.com/pepper-farmer/hot-sauce',
+				tsdownVersion: '1.2.3',
+			};
+			const result = scaffold({
+				directory,
+				name: 'hot-sauce',
+				metadata,
+				skillDirectory,
+				test: false,
+			});
+			const read = (path: string) => readFileSync(join(directory, path), 'utf8');
+			expect(JSON.parse(read('package.json'))).toMatchObject({
+				author: metadata.author,
+				repository: { url: `git+${metadata.repository}.git` },
+				bin: { 'hot-sauce': './dist/cli.mjs' },
+				keywords: ['cli', 'dreamcli', 'ansispeck'],
+				devDependencies: { tsdown: '1.2.3' },
+				scripts: { build: 'tsdown', prepack: 'npm run build' },
+			});
+			expect(read('CLAUDE.md')).toBe('@AGENTS.md\n');
+			expect(read('AGENTS.md')).toContain('--filter=runCommand');
+			expect(read('.github/workflows/ci.yml')).not.toContain('npm test');
+			expect(read('README.md')).not.toContain('npm test');
+			const skillPath = '.agents/skills/dreamcli/SKILL.md';
+			expect(result.files).toContain(join(directory, skillPath));
+			expect(read(skillPath)).toBe(readFileSync(join(skillDirectory, 'SKILL.md'), 'utf8'));
+			writeFileSync(join(directory, skillPath), 'custom');
+			scaffold({ out: directory, name: 'other', force: true, skillDirectory });
+			expect(read(skillPath)).toBe('custom');
 		});
 	});
 
@@ -95,7 +138,9 @@ describe('scaffold', () => {
 			mkdirSync(target, { recursive: true });
 			const result = scaffold({ name: 'My CLI', directory: target, test: false });
 			expect(result.entry).toBe(join(target, 'src/cli.ts'));
-			expect(readFileSync(join(target, '.gitignore'), 'utf8')).toBe('node_modules/\ncoverage/\n');
+			expect(readFileSync(join(target, '.gitignore'), 'utf8')).toBe(
+				'node_modules/\ncoverage/\ndist/\n*.tgz\n',
+			);
 			expect(JSON.parse(readFileSync(join(target, 'package.json'), 'utf8')).name).toBe('my-cli');
 		});
 	});
@@ -113,7 +158,12 @@ describe('scaffold', () => {
 			expect(existsSync(lock)).toBe(true);
 
 			rmSync(lock, { recursive: true });
-			expect(scaffold(options).files).toEqual([entry, join(cwd, 'demo.test.ts')]);
+			expect(scaffold(options).files).toEqual([
+				entry,
+				join(cwd, 'demo.test.ts'),
+				join(cwd, 'CLAUDE.md'),
+				join(cwd, 'AGENTS.md'),
+			]);
 		});
 	});
 
@@ -159,7 +209,12 @@ describe('scaffold', () => {
 				name: 'my-cli',
 				entry: join(out, 'my-cli.ts'),
 				test: join(out, 'my-cli.test.ts'),
-				files: [join(out, 'my-cli.ts'), join(out, 'my-cli.test.ts')],
+				files: [
+					join(out, 'my-cli.ts'),
+					join(out, 'my-cli.test.ts'),
+					join(out, 'CLAUDE.md'),
+					join(out, 'AGENTS.md'),
+				],
 				testRunner: 'bun:test',
 			});
 			const entry = readFileSync(result.entry, 'utf8');
@@ -203,7 +258,11 @@ describe('scaffold', () => {
 			const test = join(directory, 'my-cli.test.ts');
 			writeFileSync(entry, 'old entry');
 			writeFileSync(test, 'keep this');
+			for (const guide of ['CLAUDE.md', 'AGENTS.md'])
+				writeFileSync(join(directory, guide), 'team rules');
 			const result = scaffold({ name: 'my-cli', out: directory, test: false, force: true });
+			for (const guide of ['CLAUDE.md', 'AGENTS.md'])
+				expect(readFileSync(join(directory, guide), 'utf8')).toBe('team rules');
 			expect(result).toEqual({ name: 'my-cli', entry, files: [entry] });
 			expect(readFileSync(entry, 'utf8')).toContain("cli('my-cli')");
 			expect(readFileSync(test, 'utf8')).toBe('keep this');

@@ -56,7 +56,7 @@ template and ending with validated behavior.
    bun ./mycli.ts --help
    bun ./mycli.ts --json | jq .      # stdout must parse
    bun test ./mycli.test.ts       # for bun:test
-   bunx --bun vitest run ./mycli.test.ts # for Vitest
+   bunx --bun vitest run ./mycli.test.ts # for a standalone Vitest file
    ```
 
 ## Done criteria

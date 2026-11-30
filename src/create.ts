@@ -7,6 +7,9 @@
 import { lstatSync, readdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { CLIError } from './core/errors/index.ts';
+import { guidanceFiles } from './create/guidance.ts';
+import type { ProjectMetadata } from './create/project.ts';
+import { projectFiles } from './create/project.ts';
 import { publishFiles } from './create/publish.ts';
 import {
 	cliTemplate,
@@ -15,7 +18,6 @@ import {
 	testTemplate,
 } from './create/templates.ts';
 import { detectTestRunner } from './create/test-runner.ts';
-import { DREAMCLI_VERSION } from './version.ts';
 
 export interface ScaffoldOptions {
 	/** CLI name. Converted to a lowercase, hyphen-separated filename. */
@@ -28,6 +30,10 @@ export interface ScaffoldOptions {
 	readonly test?: boolean;
 	/** Replace existing starter files. Defaults to false. */
 	readonly force?: boolean;
+	/** Project author, repository and resolved bundler version for a new project. */
+	readonly metadata?: ProjectMetadata;
+	/** Copy this local DreamCLI skill directory into the destination. */
+	readonly skillDirectory?: string;
 }
 
 export interface ScaffoldResult {
@@ -101,49 +107,7 @@ export function scaffold(options: ScaffoldOptions): ScaffoldResult {
 	}
 
 	if (project) {
-		// Vite interprets these characters in module IDs. Native imports preserve the path.
-		const testScript = /[#?*]/.test(directory)
-			? 'vitest run --experimental.viteModuleRunner=false'
-			: 'vitest run';
-		const manifest = {
-			name,
-			version: '0.1.0',
-			private: true,
-			type: 'module',
-			scripts: {
-				start: 'node src/cli.ts',
-				typecheck: 'tsc --noEmit',
-				...(test !== undefined && { test: testScript }),
-			},
-			engines: { node: '>=22.22.2' },
-			dependencies: {
-				'@kjanat/dreamcli': DREAMCLI_VERSION === 'dev' ? 'latest' : DREAMCLI_VERSION,
-			},
-			devDependencies: {
-				'@types/node': '^22.0.0',
-				typescript: '^6.0.3',
-				...(test !== undefined && { vitest: '^5.1.2' }),
-			},
-		};
-		files.push({
-			path: join(directory, 'package.json'),
-			content: `${JSON.stringify(manifest, null, 2)}\n`,
-		});
-		const tsconfig = {
-			compilerOptions: {
-				target: 'ES2022',
-				module: 'NodeNext',
-				strict: true,
-				noEmit: true,
-				allowImportingTsExtensions: true,
-				types: ['node'],
-			},
-			include: ['src'],
-		};
-		files.push(
-			{ path: join(directory, 'tsconfig.json'), content: `${JSON.stringify(tsconfig, null, 2)}\n` },
-			{ path: join(directory, '.gitignore'), content: 'node_modules/\ncoverage/\n' },
-		);
+		files.push(...projectFiles(directory, name, test !== undefined, options.metadata ?? {}));
 		const existing = lstatSync(directory, { throwIfNoEntry: false });
 		if (existing && (!existing.isDirectory() || readdirSync(directory).length > 0)) {
 			throw new CLIError(`Project directory is not empty or not a directory: ${directory}`, {
@@ -154,6 +118,7 @@ export function scaffold(options: ScaffoldOptions): ScaffoldResult {
 		}
 	}
 
+	files.push(...guidanceFiles(directory, options.skillDirectory));
 	publishFiles(files, !project && options.force === true);
 
 	return {

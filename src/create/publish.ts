@@ -81,18 +81,18 @@ function publish(file: StagedFile): void {
 
 /** Acquire every destination before publishing. Retain its backup if a restore itself fails. */
 export function publishFiles(
-	files: readonly { path: string; content: string }[],
+	files: readonly { path: string; content: string; preserveExisting?: boolean }[],
 	force: boolean,
 ): void {
 	const directories: string[] = [];
 	const staged: StagedFile[] = [];
 	const errors: unknown[] = [];
 	try {
-		for (const { path, content } of files) {
+		for (const { path, content, preserveExisting } of files) {
 			makeDirectory(dirname(path), directories);
 			const file = lockFile(path);
 			staged.push(file);
-			stage(file, content, force);
+			stage(file, content, force && !preserveExisting);
 		}
 		for (const file of staged) publish(file);
 	} catch (error) {

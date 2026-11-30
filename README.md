@@ -64,38 +64,40 @@ deno add jsr:@kjanat/dreamcli  # or npm:@kjanat/dreamcli
 Create a TypeScript CLI project in a new or empty directory:
 
 ```sh
-npm exec --package=@kjanat/dreamcli -- dreamcli create mycli
+npx @kjanat/dreamcli create mycli
 cd mycli
 npm install
 npm start -- hello Jalapeño
 npm test
 npm run typecheck
+npm run build
+node dist/cli.mjs --help
 ```
 
-```text
-mycli/
-├── .gitignore
-├── package.json
-├── tsconfig.json
-└── src/
-    ├── cli.ts
-    └── commands/
-        ├── hello.ts
-        └── hello.test.ts
-```
+Edit `src/commands/hello.ts` to change the greeting and register new commands in
+`src/cli.ts`. The generated README covers development and packaging. GitHub
+Actions checks types, tests, and the built executable. `npm pack` rebuilds it.
+At creation, the generator looks up the latest tsdown release on npm and pins
+it; offline it uses the version tested with DreamCLI.
 
-In a terminal, `npx @kjanat/dreamcli` asks where to create the project and prints the commands
-to install dependencies and run the starter. `dreamcli init` is an alias for `dreamcli create`.
-Non-interactive runs require a path. Use `.` explicitly to create in an empty current
-directory, where the CLI asks for confirmation unless you pass `--yes`.
+In a terminal, `npx @kjanat/dreamcli` prompts for the directory. `init` is an
+alias for `create`. Supply a path in scripts. Use `--name` to override the
+package name, `--no-test` to omit the starter test, or `--no-git` to skip Git
+initialization. The manifest uses the configured Git author and infers a GitHub
+repository from the owner and folder name. A new local repository gets that
+`origin` and an initial commit. Review the inferred URL before pushing.
 
-The package name comes from the directory; `--name` overrides it. A new Git repository
-gets an initial commit with the generator version. Use `--no-git` or `--no-test` to skip
-those steps. Existing repositories are left alone.
+Use `dreamcli create mycli --out .` to add a standalone entry and test to an
+existing package. Both layouts add `AGENTS.md`, `CLAUDE.md`, and the bundled
+[DreamCLI skill](skills/dreamcli/SKILL.md) under `.agents/skills/dreamcli/`
+in the destination. Existing guidance is preserved even when `--force` replaces
+the entry and test. The synchronous `scaffold()` API in `@kjanat/dreamcli/create`
+accepts project metadata and a local skill directory without running Git or
+fetching dependencies.
 
-Use `dreamcli create mycli --out .` to add just the starter files to an existing
-project. Use `--force` with `--out` to replace those files. The programmatic
-`scaffold()` from `@kjanat/dreamcli/create` generates files without running Git.
+[Framework guides](https://dreamcli.kjanat.dev/guide/getting-started) ·
+[JSR API reference](https://jsr.io/@kjanat/dreamcli/doc) ·
+[Markdown index](https://dreamcli.kjanat.dev/llms.txt)
 
 ### Single command
 
@@ -138,95 +140,23 @@ cli('greet').default(greet).run();
   <img alt="DreamCLI migration progress demo" width="700" src="https://github.com/user-attachments/assets/1ee5f38d-cad8-47ec-94b2-c826eabab76b">
 </picture>
 
+Register named commands with `.command()`. Nest related commands with `group()`:
+
 ```ts
-import {
-  cli,
-  command,
-  group,
-  flag,
-  arg,
-} from '@kjanat/dreamcli';
+import { cli, command, group } from '@kjanat/dreamcli';
 
-const deploy = command('deploy')
-  .description('Deploy to an environment')
-  .arg('target', arg.string())
-  .flag('force', flag.boolean().alias('f'))
-  .flag(
-    'region',
-    flag.enum(['us', 'eu', 'ap']).env('DEPLOY_REGION'),
-  )
-  .action(({ args, flags, out }) => {
-    out.log(
-      `Deploying ${args.target} to ${flags.region ?? 'default'}`,
-    );
-  });
-
-const login = command('login')
-  .description('Authenticate with the service')
-  .flag('token', flag.string().describe('Auth token'))
-  .action(({ flags, out }) => {
-    out.log(
-      flags.token
-        ? 'Authenticated via token'
-        : 'Authenticated interactively',
-    );
-  });
-
-// Nested command groups
-const migrate = command('migrate')
-  .description('Run migrations')
-  .flag('steps', flag.number())
-  .action(async ({ flags, meta, out }) => {
-    const steps = flags.steps ?? 3;
-
-    out.log(`${meta.name} ${meta.version ?? ''}`.trim());
-    out.log(`Command: ${meta.command}`);
-
-    const spinner = out.spinner('Preparing migrations');
-    await new Promise((resolve) =>
-      setTimeout(resolve, 1000),
-    );
-    spinner.succeed(`Ready to run ${steps} steps`);
-
-    const progress = out.progress({
-      label: 'Migrating',
-      total: steps,
-    });
-
-    for (let step = 1; step <= steps; step++) {
-      await new Promise((resolve) =>
-        setTimeout(resolve, 700),
-      );
-      progress.update(step);
-    }
-
-    progress.done(`Migrated ${steps} steps`);
-  });
-
-const seed = command('seed')
-  .description('Seed database')
-  .action(({ out }) => {
-    out.log('seeding');
-  });
-
+const migrate = command('migrate').action(({ out }) =>
+  out.log('Migrating'),
+);
 const db = group('db')
   .description('Database operations')
-  .command(migrate)
-  .command(seed);
-
-cli('mycli')
-  .version('1.0.0')
-  .description('My awesome tool')
-  .command(deploy)
-  .command(login)
-  .command(db)
-  .run();
-
-// mycli deploy production --force
-// mycli login --token abc123
-// mycli db migrate --steps 3
-// mycli db seed
+  .command(migrate);
+await cli('mycli').command(db).run(); // mycli db migrate
 ```
+
+For flags, nested help, and progress reporting, see the
+[walkthrough](https://dreamcli.kjanat.dev/guide/walkthrough) and
+[runnable examples](https://github.com/kjanat/dreamcli/tree/master/examples).
 
 ## Why dreamcli
 

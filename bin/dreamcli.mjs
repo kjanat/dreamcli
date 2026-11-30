@@ -3,13 +3,14 @@
 /** DreamCLI's package executable. @module */
 
 import { basename, relative, resolve, sep } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { arg, CLIError, cli, command, flag } from '@kjanat/dreamcli';
 import { scaffold } from '@kjanat/dreamcli/create';
 import { prompt } from '@kjanat/dreamcli/prompt';
 import { createAdapter, detectRuntime } from '@kjanat/dreamcli/runtime';
 import { DREAMCLI_REVISION, DREAMCLI_VERSION } from '@kjanat/dreamcli/version';
-import { initGit } from './git.mjs';
+import { initGit, projectIdentity } from './git.mjs';
+import { latestTsdown } from './project.mjs';
 
 const adapter = createAdapter();
 const ci = adapter.env.CI;
@@ -89,7 +90,19 @@ const create = command('create')
 			if (!(await ask(prompt.confirm({ message: 'Create here?', default: false })))) return;
 		}
 
-		const result = scaffold({ ...options, name, directory });
+		const metadata = project
+			? {
+					...projectIdentity(directory, adapter.env),
+					tsdownVersion: await latestTsdown(adapter.env),
+				}
+			: undefined;
+		const result = scaffold({
+			...options,
+			name,
+			directory,
+			metadata,
+			skillDirectory: fileURLToPath(new URL('../skills/dreamcli/', import.meta.url)),
+		});
 		const git =
 			project && useGit
 				? initGit(
@@ -98,6 +111,7 @@ const create = command('create')
 						DREAMCLI_VERSION,
 						DREAMCLI_REVISION,
 						adapter.env,
+						metadata?.repository,
 					)
 				: undefined;
 		if (out.jsonMode) {
@@ -108,6 +122,9 @@ const create = command('create')
 		const label = out.color.cyan(project ? target : relative(adapter.cwd, destination));
 		out.log(`Created ${out.color.link(pathToFileURL(destination), label)}`);
 		if (git?.error) out.warn(`Git: ${git.error}`);
+		if (project && !metadata?.tsdownVersion) {
+			out.status("Using DreamCLI's tested tsdown version because the npm lookup was unavailable.");
+		}
 		if (project) out.status(`\n${nextSteps(directory, result.test)}`);
 	});
 
