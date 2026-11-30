@@ -21,13 +21,13 @@ await cli('__CLI_NAME__').command(hello).run();
 `;
 
 export const standaloneTemplate = `import { realpathSync } from 'node:fs';
-import { argv } from 'node:process';
-import { arg, cli, command } from '@kjanat/dreamcli';
+import { arg, cli, command, isMainModule } from '@kjanat/dreamcli';
+import { createAdapter } from '@kjanat/dreamcli/runtime';
 
 ${hello}
-// Node 24.0 and 24.1 predate import.meta.main.
+// DreamCLI 5.7.0 relies on import.meta.main, absent on early Node 24.
 function isNodeEntry(): boolean {
-	const entry = argv[1];
+	const entry = createAdapter().argv[1];
 	if (!entry) return false;
 	try {
 		return realpathSync(entry) === import.meta.filename;
@@ -36,7 +36,7 @@ function isNodeEntry(): boolean {
 	}
 }
 
-if (import.meta.main ?? isNodeEntry()) {
+if (isMainModule(import.meta) || (import.meta.main === undefined && isNodeEntry())) {
 	await cli('__CLI_NAME__').command(hello).run();
 }
 `;

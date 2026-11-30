@@ -1,9 +1,8 @@
 /** Initialize a standalone starter without touching a surrounding repository. @module */
 
 import { spawnSync } from 'node:child_process';
-import { env } from 'node:process';
 
-export function initGit(cwd, files, version, revision) {
+export function initGit(cwd, files, version, revision, env) {
 	const options = { cwd, encoding: 'utf8', env: { ...env, LC_ALL: 'C' } };
 	const run = (...args) => spawnSync('git', args, options);
 	const local = run('rev-parse', '--local-env-vars');

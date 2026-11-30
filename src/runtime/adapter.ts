@@ -89,6 +89,9 @@ interface RuntimeAdapter {
 	/** Whether stdin is connected to a TTY (used for prompt gating). */
 	readonly stdinIsTTY: boolean;
 
+	/** Whether prompts written to stderr are visible on a terminal. */
+	readonly stderrIsTTY?: boolean;
+
 	/** Read current terminal dimensions for stdout, if available. */
 	readonly getTerminalSize: () => TerminalSize | undefined;
 
@@ -245,6 +248,9 @@ interface TestAdapterOptions {
 	/** TTY flag for stdin (defaults to `false`). */
 	readonly stdinIsTTY?: boolean;
 
+	/** Set the test adapter's stderr terminal state. Defaults to false. */
+	readonly stderrIsTTY?: boolean;
+
 	/** Terminal dimensions returned by `getTerminalSize()`. */
 	readonly terminalSize?: TerminalSize;
 
@@ -399,6 +405,7 @@ function createTestAdapter(options?: TestAdapterOptions): RuntimeAdapter {
 		},
 		isTTY: options?.isTTY ?? false,
 		stdinIsTTY,
+		stderrIsTTY: options?.stderrIsTTY ?? false,
 		getTerminalSize: () => options?.terminalSize,
 		onTerminalResize: (listener) => options?.onTerminalResize?.(listener),
 		exit:

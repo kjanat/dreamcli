@@ -2,8 +2,7 @@
 
 import type { Dirent } from 'node:fs';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
-import { cwd } from 'node:process';
+import { dirname, join, resolve } from 'node:path';
 
 const manifests = ['package.json', 'package.json5', 'package.yaml', 'package.yml'];
 const lockfiles = [
@@ -88,5 +87,5 @@ function detectProject(start: string): 'bun:test' | 'vitest' | undefined {
 }
 
 export function detectTestRunner(directory: string): 'bun:test' | 'vitest' {
-	return detectProject(directory) ?? detectProject(cwd()) ?? 'vitest';
+	return detectProject(directory) ?? detectProject(resolve('.')) ?? 'vitest';
 }

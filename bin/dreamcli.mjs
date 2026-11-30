@@ -3,28 +3,30 @@
 /** DreamCLI's package executable. @module */
 
 import { basename, relative, resolve, sep } from 'node:path';
-import { argv, cwd, env, platform, stderr, stdin, stdout, versions } from 'node:process';
 import { arg, CLIError, cli, command, flag } from '@kjanat/dreamcli';
 import { scaffold } from '@kjanat/dreamcli/create';
 import { prompt } from '@kjanat/dreamcli/prompt';
+import { createAdapter, detectRuntime } from '@kjanat/dreamcli/runtime';
 import { DREAMCLI_REVISION, DREAMCLI_VERSION } from '@kjanat/dreamcli/version';
 import { initGit } from './git.mjs';
 
-const inCI = env.CI && env.CI !== 'false' && env.CI !== '0';
-const terminal = !inCI && stdin.isTTY && stdout.isTTY && stderr.isTTY;
+const adapter = createAdapter();
+const ci = adapter.env.CI;
+const inCI = ci && ci !== 'false' && ci !== '0';
+const terminal = !inCI && adapter.stdinIsTTY && adapter.isTTY && adapter.stderrIsTTY;
 
 function nextSteps(directory, test) {
 	const commands = [];
-	const path = relative(cwd(), directory);
+	const path = relative(adapter.cwd, directory);
 	if (path) {
-		if (platform === 'win32') {
+		if (sep === '\\') {
 			// PowerShell recognizes typographic single quotes as delimiters too.
 			commands.push(`Set-Location -LiteralPath '${directory.replace(/['‘’‚‛]/gu, "'$&")}'`);
 		} else {
 			commands.push(`cd './${path.replaceAll("'", "'\\''")}'`);
 		}
 	}
-	if (versions.bun) {
+	if (detectRuntime() === 'bun') {
 		commands.push('bun install', 'bun src/cli.ts hello Jalapeño');
 		if (test) commands.push('bunx --bun vitest run');
 	} else {
@@ -42,7 +44,7 @@ const create = command('create')
 	.flag('yes', flag.boolean().alias('y').describe('Use defaults without prompting'))
 	.flag(
 		'out',
-		flag.string().describe('Write files into this directory instead of creating a project'),
+		flag.path().describe('Write files into this directory instead of creating a project'),
 	)
 	.flag('git', flag.boolean().default(true).negatable().describe('Create the initial Git commit'))
 	.flag('test', flag.boolean().default(true).negatable().describe('Generate a starter test'))
@@ -76,9 +78,9 @@ const create = command('create')
 			);
 		}
 
-		const directory = resolve(target);
+		const directory = resolve(adapter.cwd, target);
 		const name = explicitName ?? (project ? basename(directory) : target);
-		if (interactive && relative(cwd(), directory) === '') {
+		if (interactive && relative(adapter.cwd, directory) === '') {
 			if (!(await ask(prompt.confirm({ message: 'Create here?', default: false })))) return;
 		}
 
@@ -90,13 +92,14 @@ const create = command('create')
 						result.files.map((path) => relative(directory, path).split(sep).join('/')),
 						DREAMCLI_VERSION,
 						DREAMCLI_REVISION,
+						adapter.env,
 					)
 				: undefined;
 		if (out.jsonMode) {
 			out.json({ ...result, ...(git && { git }) });
 			return;
 		}
-		out.log(project ? `Created ${target}` : `Created ${relative(cwd(), result.entry)}`);
+		out.log(project ? `Created ${target}` : `Created ${relative(adapter.cwd, result.entry)}`);
 		if (git?.error) out.warn(`Git: ${git.error}`);
 		if (project) out.status(`\n${nextSteps(directory, result.test)}`);
 	});
@@ -106,5 +109,5 @@ const app = cli('dreamcli')
 	.links()
 	.description('Create a project with DreamCLI');
 
-if (terminal && argv.length === 2) await app.default(create).run();
-else await app.command(create).run();
+const program = terminal && adapter.argv.length === 2 ? app.default(create) : app.command(create);
+await program.run({ adapter });
