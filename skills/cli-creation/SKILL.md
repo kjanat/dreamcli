@@ -59,13 +59,14 @@ Pin a version with `jsr:@kjanat/dreamcli@5.1.0` when the project is not on
 latest. `--filter` takes a declaration name; it prints nothing for a name that
 does not exist, which is itself a useful signal.
 
-**The docs site, as markdown.** Every page is authored markdown served under
-`/raw/`, and any page URL returns markdown under content negotiation:
+**The docs site, as markdown.** Every page, including example and API symbol
+pages, is served as markdown under `/raw/`, and any page URL returns markdown
+under content negotiation:
 
 ```bash
 curl -s https://dreamcli.kjanat.dev/llms.txt        # index of every page, one line each
-curl -s https://dreamcli.kjanat.dev/llms-full.txt   # every page concatenated (~250 kB)
-curl -s https://dreamcli.kjanat.dev/raw/guide/flags # one page, authored markdown
+curl -s https://dreamcli.kjanat.dev/llms-full.txt   # every page concatenated (~1.3 MB)
+curl -s https://dreamcli.kjanat.dev/raw/guide/flags # one page as markdown
 curl -sH 'Accept: text/markdown' https://dreamcli.kjanat.dev/guide/flags
 ```
 

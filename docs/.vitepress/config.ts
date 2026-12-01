@@ -7,6 +7,7 @@ import { defineConfig } from 'vitepress';
 import pkg from '../../package.json' with { type: 'json' };
 import tsc from '../../tsconfig.json' with { type: 'json' };
 import { collectPublicApiIndex } from './data/api-index.ts';
+import { emitRawMarkdownAndLlmsTextIntoBuildOutput } from './data/emit-raw-markdown-and-llms-text-into-build-output.ts';
 import { collectExampleMeta } from './data/examples.ts';
 import { examplesRoot, packageJsonPath } from './data/paths.ts';
 import {
@@ -90,8 +91,9 @@ const links = {
 } as const;
 
 export default defineConfig({
-	buildEnd() {
+	async buildEnd(siteConfiguration) {
 		cleanup.api.finish(true);
+		await emitRawMarkdownAndLlmsTextIntoBuildOutput(siteConfiguration);
 	},
 	title: pkg.name,
 	description: pkg.description,
