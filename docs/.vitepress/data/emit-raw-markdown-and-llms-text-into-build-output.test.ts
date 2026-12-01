@@ -4,7 +4,10 @@
 
 import { describe, expect, it } from 'vitest';
 import type { SiteConfigurationForRawMarkdownEmission } from './emit-raw-markdown-and-llms-text-into-build-output.ts';
-import { resolveRawMarkdownSourceForEveryBuiltPage } from './emit-raw-markdown-and-llms-text-into-build-output.ts';
+import {
+	rawMarkdownOutputRelativePathsForRoute,
+	resolveRawMarkdownSourceForEveryBuiltPage,
+} from './emit-raw-markdown-and-llms-text-into-build-output.ts';
 
 const sourceDirectory = '/docs';
 
@@ -91,6 +94,17 @@ describe('resolveRawMarkdownSourceForEveryBuiltPage', () => {
 			},
 			{ route: '/reference/symbols/completion/EmptyContent', markdown: '<!-- @content -->' },
 			{ route: '/guide/new-name', markdown: '# Renamed page\n' },
+		]);
+	});
+});
+
+describe('rawMarkdownOutputRelativePathsForRoute', () => {
+	it('mirrors each page route and gives nested index pages a directory index.html', () => {
+		expect(rawMarkdownOutputRelativePathsForRoute('/')).toEqual(['index']);
+		expect(rawMarkdownOutputRelativePathsForRoute('/guide/flags')).toEqual(['guide/flags']);
+		expect(rawMarkdownOutputRelativePathsForRoute('/examples/index')).toEqual([
+			'examples/index',
+			'examples/index.html',
 		]);
 	});
 });

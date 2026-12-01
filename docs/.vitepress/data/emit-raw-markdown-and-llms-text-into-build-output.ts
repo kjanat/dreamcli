@@ -66,6 +66,16 @@ export async function resolveRawMarkdownSourceForEveryBuiltPage(
 	);
 }
 
+export function rawMarkdownOutputRelativePathsForRoute(route: string): readonly string[] {
+	// Extensionless, so a Transform Rule is a plain `concat("/raw", path)` and
+	// `/raw/<page>` mirrors `/<page>` exactly.
+	if (route === '/') return ['index'];
+	const extensionlessPath = route.slice(1);
+	if (!extensionlessPath.endsWith('/index')) return [extensionlessPath];
+	// Workers static assets answer a directory URL such as `/raw/examples/` from its `index.html`.
+	return [extensionlessPath, `${extensionlessPath}.html`];
+}
+
 function substituteDynamicRouteContentIntoTemplate(
 	templateMarkdown: string,
 	dynamicRouteContent: string | undefined,
@@ -142,11 +152,11 @@ export async function emitRawMarkdownAndLlmsTextIntoBuildOutput(
 	const pages: Page[] = [];
 
 	for (const { route, markdown } of sources) {
-		// Extensionless, so a Transform Rule is a plain `concat("/raw", path)` and
-		// `/raw/<page>` mirrors `/<page>` exactly.
-		const target = join(rawRoot, route === '/' ? 'index' : route.slice(1));
-		await mkdir(dirname(target), { recursive: true });
-		await writeFile(target, markdown, 'utf8');
+		for (const rawOutputRelativePath of rawMarkdownOutputRelativePathsForRoute(route)) {
+			const target = join(rawRoot, rawOutputRelativePath);
+			await mkdir(dirname(target), { recursive: true });
+			await writeFile(target, markdown, 'utf8');
+		}
 
 		pages.push({
 			route,
