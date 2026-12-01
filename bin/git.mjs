@@ -4,11 +4,21 @@ import { spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { basename, dirname } from 'node:path';
 
+function gitLocalEnv(cwd, env) {
+	const clean = { ...env };
+	const local = spawnSync('git', ['rev-parse', '--local-env-vars'], { cwd, env, encoding: 'utf8' });
+	if (local.status === 0) {
+		for (const key of local.stdout.trim().split(/\s+/)) delete clean[key];
+	}
+	return { clean, local };
+}
+
 export function projectIdentity(directory, env) {
 	let cwd = directory;
 	while (!existsSync(cwd) && dirname(cwd) !== cwd) cwd = dirname(cwd);
+	const { clean } = gitLocalEnv(cwd, env);
 	const config = (key) => {
-		const result = spawnSync('git', ['config', '--get', key], { cwd, env, encoding: 'utf8' });
+		const result = spawnSync('git', ['config', '--get', key], { cwd, env: clean, encoding: 'utf8' });
 		return result.status === 0 ? result.stdout.trim() : '';
 	};
 	const name = env.GIT_AUTHOR_NAME || config('user.name');
@@ -31,11 +41,9 @@ export function projectIdentity(directory, env) {
 }
 
 export function initGit(cwd, files, version, revision, env, remote) {
-	const options = { cwd, encoding: 'utf8', env: { ...env, LC_ALL: 'C' } };
-	const run = (...args) => spawnSync('git', args, options);
-	const local = run('rev-parse', '--local-env-vars');
+	const { clean, local } = gitLocalEnv(cwd, { ...env, LC_ALL: 'C' });
 	if (local.status !== 0) return failure(local);
-	for (const key of local.stdout.trim().split(/\s+/)) delete options.env[key];
+	const run = (...args) => spawnSync('git', args, { cwd, env: clean, encoding: 'utf8' });
 
 	const repository = run('rev-parse', '--git-dir');
 	if (repository.status === 0) return { skipped: 'existing-repository' };

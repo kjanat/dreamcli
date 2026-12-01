@@ -38,6 +38,7 @@ it.skipIf(spawnSync('git', ['--version']).status !== 0)(
 			const unrelated = join(root, 'unrelated');
 			mkdirSync(unrelated);
 			git(unrelated, 'init');
+			git(unrelated, 'config', 'github.user', 'unrelated-owner');
 			const project = join(root, 'project');
 			mkdirSync(project);
 			writeFileSync(join(project, 'starter.ts'), 'export {};\n');
@@ -52,6 +53,16 @@ it.skipIf(spawnSync('git', ['--version']).status !== 0)(
 
 			const nested = join(project, 'nested');
 			mkdirSync(nested);
+			git(project, 'config', 'github.user', 'project-owner');
+			const identity = execFileSync(
+				typeof Deno === 'undefined' ? process.execPath : 'node',
+				[
+					'-e',
+					`import { projectIdentity } from ${JSON.stringify(new URL('../../bin/git.mjs', import.meta.url).href)}; console.log(projectIdentity(process.cwd(), process.env).repository);`,
+				],
+				{ cwd: nested, env: { ...env, GIT_DIR: join(unrelated, '.git') }, encoding: 'utf8' },
+			).trim();
+			expect(identity).toBe('https://github.com/project-owner/nested');
 			expect(init(nested)).toEqual({ skipped: 'existing-repository' });
 			expect(existsSync(join(nested, '.git'))).toBe(false);
 			expect(git(project, 'rev-list', '--count', 'HEAD')).toBe('1');
