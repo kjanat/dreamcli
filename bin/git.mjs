@@ -18,7 +18,11 @@ export function projectIdentity(directory, env) {
 	while (!existsSync(cwd) && dirname(cwd) !== cwd) cwd = dirname(cwd);
 	const { clean } = gitLocalEnv(cwd, env);
 	const config = (key) => {
-		const result = spawnSync('git', ['config', '--get', key], { cwd, env: clean, encoding: 'utf8' });
+		const result = spawnSync('git', ['config', '--get', key], {
+			cwd,
+			env: clean,
+			encoding: 'utf8',
+		});
 		return result.status === 0 ? result.stdout.trim() : '';
 	};
 	const name = env.GIT_AUTHOR_NAME || config('user.name');
