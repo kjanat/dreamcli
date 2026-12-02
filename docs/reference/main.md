@@ -161,8 +161,7 @@ cli('mycli').manifest(denoCfg).command(deploy).run();
 
 ### `isMainModule(meta)`
 
-Node, Bun, and Deno expose the conventional entrypoint guard directly. Use it when the runtime's
-ambient types are available:
+Use the native entrypoint guard when both the runtime and its ambient types support it:
 
 ```ts twoslash
 import { cli, command } from '@kjanat/dreamcli';
@@ -175,9 +174,9 @@ if (import.meta.main) {
 }
 ```
 
-`isMainModule(import.meta)` is the compatibility form for projects whose ambient `ImportMeta`
-interface omits `main`. It performs the same check without direct property access or global
-augmentation, keeping cross-runtime JSR packages type-checkable and publishable:
+Use `isMainModule(import.meta)` across the full supported Node range or when the ambient
+`ImportMeta` interface omits `main`. On Node versions without the native guard, the helper
+compares the module filename with the entry script:
 
 ```ts twoslash
 import {

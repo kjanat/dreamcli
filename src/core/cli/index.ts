@@ -53,6 +53,7 @@ import { acceptsArgv } from '#internals/core/schema/stdin.ts';
 import type { RuntimeAdapter } from '#internals/runtime/adapter.ts';
 import { exitAfterFlush } from '#internals/runtime/adapter.ts';
 import { createAdapter } from '#internals/runtime/auto.ts';
+import { isMainModule } from '#internals/runtime/main-module.ts';
 import { BACKSLASH, SLASH, stripTrailing } from '#internals/strings.ts';
 import type { Builtins, BuiltinsConfig, BuiltinsDraft } from './builtins.ts';
 import { normalizeBuiltins } from './builtins.ts';
@@ -2616,27 +2617,6 @@ function cli(
 		defaultCommand: undefined,
 		plugins: [],
 	});
-}
-
-/**
- * Report whether the calling module is the process entrypoint, cross-runtime.
- *
- * Node, Bun, and Deno set `import.meta.main` on the module invoked directly;
- * projects with the runtime's ambient types can read that property directly.
- * This helper is a compatibility form for projects whose `tsconfig.json` `lib`
- * override drops those `ImportMeta` extras: passing `import.meta` whole avoids
- * a direct `.main` access without requiring global augmentation.
- *
- * @param meta - The calling module's `import.meta`.
- * @returns `true` when the module was run as the entrypoint.
- *
- * @example
- * ```ts
- * if (isMainModule(import.meta)) cli('mycli').command(deploy).run();
- * ```
- */
-function isMainModule(meta: ImportMeta): boolean {
-	return meta.main === true;
 }
 
 // --- Exports
