@@ -3,7 +3,7 @@
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { delimiter, join } from 'node:path';
 import { expect, it } from 'vitest';
 
 it.skipIf(spawnSync('git', ['--version']).status !== 0)(
@@ -14,12 +14,14 @@ it.skipIf(spawnSync('git', ['--version']).status !== 0)(
 			const config = join(root, 'gitconfig');
 			writeFileSync(config, '[user]\n\tname = DreamCLI Test\n\temail = dreamcli@example.invalid\n');
 			const inherited = Object.entries(process.env).filter(
-				([key]) => !key.toUpperCase().startsWith('GIT_'),
+				([key]) =>
+					!key.toUpperCase().startsWith('GIT_') && !['GH_TOKEN', 'GITHUB_TOKEN'].includes(key),
 			);
 			const env = {
 				...Object.fromEntries(inherited),
 				GIT_CONFIG_GLOBAL: config,
 				GIT_CONFIG_NOSYSTEM: '1',
+				GH_CONFIG_DIR: root,
 			};
 			const git = (cwd: string, ...args: string[]) =>
 				execFileSync('git', args, { cwd, env, encoding: 'utf8', stdio: 'pipe' }).trim();
@@ -66,6 +68,54 @@ it.skipIf(spawnSync('git', ['--version']).status !== 0)(
 			expect(init(nested)).toEqual({ skipped: 'existing-repository' });
 			expect(existsSync(join(nested, '.git'))).toBe(false);
 			expect(git(project, 'rev-list', '--count', 'HEAD')).toBe('1');
+		} finally {
+			rmSync(root, { recursive: true, force: true });
+		}
+	},
+);
+
+it.skipIf(process.platform === 'win32' || spawnSync('git', ['--version']).status !== 0)(
+	'uses the active GitHub login rather than the Git display name',
+	() => {
+		const root = mkdtempSync(join(tmpdir(), 'dreamcli-gh-'));
+		try {
+			const config = join(root, 'gitconfig');
+			writeFileSync(
+				config,
+				'[user]\n\tname = Human Display Name\n\temail = human@example.invalid\n',
+			);
+			writeFileSync(
+				join(root, 'gh'),
+				'#!/bin/sh\n[ "$*" = "api --hostname github.com user --jq .login" ] && printf "%s\\n" actual-login\n',
+				{ mode: 0o755 },
+			);
+			const identity = (path: string) =>
+				JSON.parse(
+					execFileSync(
+						typeof Deno === 'undefined' ? process.execPath : 'node',
+						[
+							'-e',
+							`import { projectIdentity } from ${JSON.stringify(new URL('../../bin/git.mjs', import.meta.url).href)}; console.log(JSON.stringify(projectIdentity(process.cwd(), process.env)));`,
+						],
+						{
+							cwd: root,
+							env: {
+								PATH: path,
+								GIT_CONFIG_GLOBAL: config,
+								GIT_CONFIG_NOSYSTEM: '1',
+								GH_CONFIG_DIR: root,
+							},
+							encoding: 'utf8',
+						},
+					),
+				);
+			const path = [root, process.env.PATH].join(delimiter);
+			expect(identity(path)).toEqual({
+				author: { name: 'Human Display Name', email: 'human@example.invalid' },
+				repository: `https://github.com/actual-login/${root.split('/').at(-1)}`,
+			});
+			writeFileSync(join(root, 'gh'), '#!/bin/sh\nexit 1\n', { mode: 0o755 });
+			expect(identity(path)).not.toHaveProperty('repository');
 		} finally {
 			rmSync(root, { recursive: true, force: true });
 		}

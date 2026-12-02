@@ -47,10 +47,14 @@ describe('scaffold', () => {
 			expect(JSON.parse(manifest)).toMatchObject({
 				name: 'my-cli',
 				type: 'module',
-				scripts: { start: 'node src/cli.ts', typecheck: 'tsc --noEmit', test: 'vitest run' },
+				version: '0.0.0',
+				packageManager: expect.stringMatching(/^npm@/),
+				engines: { node: '^24.11.0 || >=26.0.0' },
+				scripts: { typecheck: 'tsrs --noEmit', test: 'vitest run' },
 				dependencies: { '@kjanat/dreamcli': expect.any(String) },
-				devDependencies: { vitest: expect.any(String) },
+				devDependencies: { tsrs: expect.any(String), vitest: expect.any(String) },
 			});
+			expect(JSON.parse(manifest).devDependencies.typescript).toBeUndefined();
 			expect(existsSync(join(directory, 'my-cli', 'src/commands/hello.test.ts'))).toBe(true);
 			expect(() => runScaffold(directory, { name: 'my-cli', force: true })).toThrow(/not empty/);
 			expect(readFileSync(packageFile, 'utf8')).toBe(manifest);
@@ -60,13 +64,31 @@ describe('scaffold', () => {
 				readFileSync(join(directory, 'no-test', 'package.json'), 'utf8'),
 			);
 			expect(withoutTests.scripts).toMatchObject({
-				start: 'node src/cli.ts',
-				typecheck: 'tsc --noEmit',
+				typecheck: 'tsrs --noEmit',
 				build: 'tsdown',
 			});
 			expect(withoutTests.scripts.test).toBeUndefined();
 			expect(withoutTests.devDependencies.vitest).toBeUndefined();
 			expect(existsSync(join(directory, 'no-test', 'src/commands/hello.test.ts'))).toBe(false);
+		});
+	});
+
+	it('uses Bun consistently when selected and includes named executable shims', () => {
+		withProject((directory) => {
+			const result = scaffold({ directory, name: 'salsa', metadata: { packageManager: 'bun' } });
+			const read = (path: string) => readFileSync(join(directory, path), 'utf8');
+			const manifest = JSON.parse(read('package.json'));
+			expect(manifest).toMatchObject({
+				packageManager: expect.stringMatching(/^bun@/),
+				scripts: { test: 'bun test', prepack: 'bun run build' },
+			});
+			expect(manifest.devDependencies.vitest).toBeUndefined();
+			expect(result.testRunner).toBe('bun:test');
+			expect(read('src/commands/hello.test.ts')).toContain("'bun:test'");
+			expect(read('README.md')).toContain('./bin/salsa completions bash');
+			expect(read('.github/workflows/ci.yml')).toContain('bun install --frozen-lockfile');
+			expect(read('bin/salsa')).toContain('dist/cli.mjs');
+			expect(read('bin/salsa.cmd')).toContain('%~dp0');
 		});
 	});
 

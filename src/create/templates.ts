@@ -23,6 +23,7 @@ await cli('__CLI_NAME__')
 	.manifest({ from: import.meta })
 	.links()
 	.help({ commandHeader: true })
+	.completions()
 	.command(hello)
 	.run();
 `;

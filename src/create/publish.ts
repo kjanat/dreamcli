@@ -48,7 +48,7 @@ function lockFile(path: string): StagedFile {
 	return { path, lock };
 }
 
-function stage(file: StagedFile, content: string, force: boolean): void {
+function stage(file: StagedFile, content: string, force: boolean, mode?: number): void {
 	const existing = lstatSync(file.path, { throwIfNoEntry: false });
 	if (existing && !existing.isFile()) {
 		throw new CLIError(`Cannot replace a path that is not a regular file: ${file.path}`, {
@@ -57,7 +57,7 @@ function stage(file: StagedFile, content: string, force: boolean): void {
 	}
 	if (existing && !force) throw existingFile(file.path);
 	const source = join(file.lock, 'new');
-	writeFileSync(source, content);
+	writeFileSync(source, content, mode === undefined ? undefined : { mode });
 	if (existing) {
 		chmodSync(source, existing.mode & 0o777);
 		file.backup = join(file.lock, 'original');
@@ -81,18 +81,18 @@ function publish(file: StagedFile): void {
 
 /** Acquire every destination before publishing. Retain its backup if a restore itself fails. */
 export function publishFiles(
-	files: readonly { path: string; content: string; preserveExisting?: boolean }[],
+	files: readonly { path: string; content: string; preserveExisting?: boolean; mode?: number }[],
 	force: boolean,
 ): void {
 	const directories: string[] = [];
 	const staged: StagedFile[] = [];
 	const errors: unknown[] = [];
 	try {
-		for (const { path, content, preserveExisting } of files) {
+		for (const { path, content, preserveExisting, mode } of files) {
 			makeDirectory(dirname(path), directories);
 			const file = lockFile(path);
 			staged.push(file);
-			stage(file, content, force && !preserveExisting);
+			stage(file, content, force && !preserveExisting, mode);
 		}
 		for (const file of staged) publish(file);
 	} catch (error) {

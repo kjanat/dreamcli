@@ -64,14 +64,14 @@ deno add jsr:@kjanat/dreamcli  # or npm:@kjanat/dreamcli
 Create a TypeScript CLI project in a new or empty directory:
 
 ```sh
-npx @kjanat/dreamcli create mycli
+npx @kjanat/dreamcli create mycli --package-manager npm
 cd mycli
 npm install
-npm start -- hello Jalapeño
+npm run build
+./bin/mycli hello Jalapeño
+./bin/mycli completions bash
 npm test
 npm run typecheck
-npm run build
-node dist/cli.mjs --help
 ```
 
 Edit `src/commands/hello.ts` to change the greeting and register new commands in
@@ -84,8 +84,11 @@ In a terminal, `npx @kjanat/dreamcli` prompts for the directory. `init` is an
 alias for `create`. Supply a path in scripts. Use `--name` to override the
 package name, `--no-test` to omit the starter test, or `--no-git` to skip Git
 initialization. The manifest uses the configured Git author and infers a GitHub
-repository from the owner and folder name. A new local repository gets that
-`origin` and an initial commit. Review the inferred URL before pushing.
+repository from the active `gh` login (or explicit GitHub Git identity) and folder name.
+Without a GitHub identity, no URL is guessed. A new local repository gets an
+initial commit and an `origin` only when a URL is known.
+Interactive creation asks for npm or Bun; use `--package-manager` to choose
+without prompting. `--yes` accepts the displayed default.
 
 Use `dreamcli create mycli --out .` to add a standalone entry and test to an
 existing package. Both layouts add `AGENTS.md`, `CLAUDE.md`, and the bundled

@@ -17,7 +17,7 @@ const ci = adapter.env.CI;
 const inCI = ci && ci !== 'false' && ci !== '0';
 const terminal = !inCI && adapter.stdinIsTTY && adapter.isTTY && adapter.stderrIsTTY;
 
-function nextSteps(directory, test) {
+function nextSteps(directory, name, manager) {
 	const commands = [];
 	const path = relative(adapter.cwd, directory);
 	if (path) {
@@ -28,22 +28,22 @@ function nextSteps(directory, test) {
 			commands.push(`cd './${path.replaceAll("'", "'\\''")}'`);
 		}
 	}
-	if (detectRuntime() === 'bun') {
-		// Bun treats '?' in the absolute entry path as a query. The Node start script handles it.
-		const start = directory.includes('?') ? 'bun run start' : 'bun src/cli.ts';
-		commands.push('bun install', `${start} hello Jalapeño`);
-		if (test) commands.push('bun run test');
-	} else {
-		commands.push('npm install', 'npm start -- hello Jalapeño');
-		if (test) commands.push('npm test');
-	}
+	const executable = sep === '\\' ? `.\\bin\\${name}.cmd` : `./bin/${name}`;
+	commands.push(`${manager} install`, `${manager} run build`, `${executable} --help`);
 	return commands.join('\n');
+}
+
+function defaultManager() {
+	return detectRuntime() === 'bun' || adapter.env.npm_config_user_agent?.startsWith('bun/')
+		? 'bun'
+		: 'npm';
 }
 
 const create = command('create')
 	.alias('init')
 	.description('Generate a DreamCLI starter')
 	.arg('directory', arg.string().optional().describe('Project directory (or CLI name with --out)'))
+	.flag('package-manager', flag.enum(['npm', 'bun']).describe('Starter package manager'))
 	.flag('name', flag.string().describe('Override the project name'))
 	.flag('yes', flag.boolean().alias('y').describe('Use defaults without prompting'))
 	.flag(
@@ -57,7 +57,7 @@ const create = command('create')
 		flag.boolean().default(false).describe('Replace existing starter files when using --out'),
 	)
 	.action(async ({ args, flags, out, ask }) => {
-		const { git: useGit, name: explicitName, yes, ...options } = flags;
+		const { git: useGit, name: explicitName, 'package-manager': selected, yes, ...options } = flags;
 		const project = options.out === undefined;
 		const interactive = project && !yes && !out.jsonMode && terminal;
 
@@ -90,8 +90,21 @@ const create = command('create')
 			if (!(await ask(prompt.confirm({ message: 'Create here?', default: false })))) return;
 		}
 
+		const defaultPackageManager = defaultManager();
+		const packageManager =
+			selected ??
+			(interactive
+				? await ask(
+						prompt.input({
+							message: 'Package manager (npm/bun)',
+							default: defaultPackageManager,
+							validate: (value) => value === 'npm' || value === 'bun' || 'Choose npm or bun.',
+						}),
+					)
+				: defaultPackageManager);
 		const metadata = project
 			? {
+					packageManager,
 					...projectIdentity(directory, adapter.env),
 					tsdownVersion: await latestTsdown(adapter.env),
 				}
@@ -125,7 +138,7 @@ const create = command('create')
 		if (project && !metadata?.tsdownVersion) {
 			out.status("Using DreamCLI's tested tsdown version because the npm lookup was unavailable.");
 		}
-		if (project) out.status(`\n${nextSteps(directory, result.test)}`);
+		if (project) out.status(`\n${nextSteps(directory, result.name, packageManager)}`);
 	});
 
 const app = cli('dreamcli')

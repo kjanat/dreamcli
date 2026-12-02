@@ -27,10 +27,17 @@ export function projectIdentity(directory, env) {
 	};
 	const name = env.GIT_AUTHOR_NAME || config('user.name');
 	const email = env.GIT_AUTHOR_EMAIL || config('user.email');
+	const auth = spawnSync('gh', ['api', '--hostname', 'github.com', 'user', '--jq', '.login'], {
+		cwd,
+		env: { ...clean, GH_PROMPT_DISABLED: '1' },
+		encoding: 'utf8',
+		timeout: 2500,
+	});
 	const owner =
+		(auth.status === 0 && auth.stdout.trim()) ||
 		config('github.user') ||
 		/^(?:\d+\+)?([\w-]+)@users\.noreply\.github\.com$/i.exec(email)?.[1] ||
-		name.trim().replace(/\s+/g, '-');
+		'';
 	const folder = basename(directory)
 		.replace(/[^A-Za-z0-9_.-]+/g, '-')
 		.replace(/^-+|-+$/g, '');

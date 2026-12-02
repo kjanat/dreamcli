@@ -88,8 +88,14 @@ export function scaffold(options: ScaffoldOptions): ScaffoldResult {
 			? undefined
 			: join(directory, project ? 'src/commands/hello.test.ts' : `${name}.test.ts`);
 	const testRunner =
-		test === undefined ? undefined : project ? 'vitest' : detectTestRunner(directory);
-	const files: { path: string; content: string }[] = [
+		test === undefined
+			? undefined
+			: project
+				? options.metadata?.packageManager === 'bun'
+					? 'bun:test'
+					: 'vitest'
+				: detectTestRunner(directory);
+	const files: { path: string; content: string; mode?: number }[] = [
 		{
 			path: entry,
 			content: (project ? cliTemplate : standaloneTemplate).replace('__CLI_NAME__', name),

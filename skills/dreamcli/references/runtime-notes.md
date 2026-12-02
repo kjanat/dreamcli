@@ -5,12 +5,14 @@ After `dreamcli create mycli`, enter the generated project and install its depen
 ```sh
 cd mycli
 npm install
-npm start -- hello Jalapeño
+npm run build
+./bin/mycli hello Jalapeño
+./bin/mycli completions bash
 npm test
 npm run typecheck
 ```
 
-With Bun, use `bun install`, `bun src/cli.ts hello Jalapeño`, and `bun run test` in that directory. Build the executable with `bun run build`.
+Choose Bun at the prompt or pass `--package-manager bun`. Use `bun install`,\n`bun run build` and `bun test`, then run the same named shim.
 
 ## Files added with `--out`
 
