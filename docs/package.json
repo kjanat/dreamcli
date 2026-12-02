@@ -4,7 +4,7 @@
 	"private": true,
 	"type": "module",
 	"scripts": {
-		"build": "bun scripts/build.ts && bun scripts/emit-markdown-assets.ts",
+		"build": "bun scripts/build.ts",
 		"deploy": "wrangler deploy",
 		"dev": "bun --bun vitepress dev . --host --port ${PORT:-5173}",
 		"preview": "bun --bun vitepress preview .",
@@ -31,6 +31,6 @@
 		"vitepress": "next",
 		"vitest": "catalog:",
 		"vscode-jsonrpc": "10.0.2",
-		"wrangler": "4.169.0"
+		"wrangler": "4.169.1"
 	}
 }
