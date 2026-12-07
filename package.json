@@ -185,7 +185,7 @@
 		"access": "public"
 	},
 	"catalog": {
-		"@types/bun": "^1.4.3",
+		"@types/bun": "^1.4.5",
 		"@types/node": ">=26.6.5",
 		"tsrs": "^7.1.0-beta.tsrs5",
 		"typescript": ">=6.0.3,<7",
