@@ -65,16 +65,22 @@ interface ResolvedMultiselectPromptConfig extends PromptConfigBase {
 	readonly max?: number;
 }
 
+/** An input prompt with optional allowed values from its schema. */
+interface ResolvedInputPromptConfig extends InputPromptConfig {
+	/** Allowed text answers for a schema-bound enum. */
+	readonly enumValues?: readonly string[];
+}
+
 /**
  * Prompt config variant where select/multiselect choices are guaranteed
  * present. The prompt engine receives this (not raw {@linkcode PromptConfig}),
  * so it never needs to merge enum values from `FlagSchema`.
  *
- * confirm and input configs pass through unchanged.
+ * Confirm and password configs pass through unchanged.
  */
 type ResolvedPromptConfig =
 	| ConfirmPromptConfig
-	| InputPromptConfig
+	| ResolvedInputPromptConfig
 	| PasswordPromptConfig
 	| ResolvedSelectPromptConfig
 	| ResolvedMultiselectPromptConfig;
@@ -150,7 +156,10 @@ function resolvePromptConfig(
 	config: PromptConfig,
 	enumValues: readonly string[] | undefined,
 ): ResolvedPromptConfig {
-	if (config.kind === 'confirm' || config.kind === 'input' || config.kind === 'password') {
+	if (config.kind === 'input') {
+		return enumValues?.length ? { ...config, enumValues } : config;
+	}
+	if (config.kind === 'confirm' || config.kind === 'password') {
 		return config;
 	}
 
@@ -184,6 +193,7 @@ function resolvePromptConfig(
 export type {
 	PromptEngine,
 	ReadFn,
+	ResolvedInputPromptConfig,
 	ResolvedMultiselectPromptConfig,
 	ResolvedPromptConfig,
 	ResolvedSelectPromptConfig,
