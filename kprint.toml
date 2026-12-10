@@ -71,6 +71,7 @@ useTabs = false
 [ruff]
 preview     = true
 indentWidth = 4
+indentStyle = "space"
 
 [exec]
 playWithFire = true
