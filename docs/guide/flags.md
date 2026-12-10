@@ -668,6 +668,12 @@ The family is still one stage in the chain, and the count variable decides it:
   concrete variable, such as `GIT_CONFIG_VALUE_1`. An empty string counts as
   set and reaches the flag's own validation.
 
+Give the count and each field their own variable names. DreamCLI rejects the
+binding if two entries or fields would use the same name, or if one would use
+the count variable’s name. For example, use `SERVER_COUNT` for the count and
+`SERVER_{index}` for the values. Don’t use `SERVER_0` for the count: that’s
+where the first value goes.
+
 The env stage only reads strings and string records. The flag's schema decides
 what they mean, so each kind takes the family its shape can hold:
 
