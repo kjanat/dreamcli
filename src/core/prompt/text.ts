@@ -8,7 +8,11 @@ import type { ResolvedInputPromptConfig } from './index.ts';
 /** An accepted value or a reason to request another answer. */
 type TextAnswer =
 	| { readonly ok: true; readonly value: string }
-	| { readonly ok: false; readonly message: string; readonly reason: 'empty' | 'choice' | 'validation' };
+	| {
+			readonly ok: false;
+			readonly message: string;
+			readonly reason: 'empty' | 'choice' | 'validation';
+	  };
 
 /** Apply prompt text policy without touching password whitespace. */
 export async function prepareTextAnswer(

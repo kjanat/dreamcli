@@ -130,7 +130,8 @@ function createTestPrompter(
 				// validator failures retain their compatibility cancellation fallback.
 				if ((config.kind === 'input' || config.kind === 'password') && typeof answer === 'string') {
 					const prepared = await prepareTextAnswer(config, answer);
-					if (!prepared.ok && (config.kind === 'password' || prepared.reason !== 'validation')) continue;
+					if (!prepared.ok && (config.kind === 'password' || prepared.reason !== 'validation'))
+						continue;
 					return prepared.ok ? { answered: true, value: prepared.value } : { answered: false };
 				}
 				return Promise.resolve({ answered: true, value: answer });
