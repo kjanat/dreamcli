@@ -1,7 +1,7 @@
 /** Analyze documentation snippets with the tsrs language server. @module */
 import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { findCutNotations, findQueryMarkers } from 'twoslash';
 import type {
@@ -135,10 +135,11 @@ async function analyze(
 export async function openTsrs(root: string) {
 	const uri = pathToFileURL(join(root, 'docs/.vitepress/twoslash/snippet.ts')).href;
 	const rootUri = pathToFileURL(root).href;
-	// Use tsrs's own platform lookup and own the native process directly on every OS.
-	const pkg = createRequire(join(root, 'docs/package.json')).resolve('tsrs/package.json');
-	const binary = await import(pathToFileURL(createRequire(pkg).resolve('#getExePath')).href);
-	const child = spawn(binary.default(), ['--lsp', '--stdio'], {
+	// Let the public tsrs launcher choose the installed native binary.
+	const require = createRequire(join(root, 'docs/package.json'));
+	const pkg = require.resolve('tsrs/package.json');
+	const launcher = join(dirname(pkg), require(pkg).bin.tsrs);
+	const child = spawn(process.execPath, [launcher, '--lsp', '--stdio'], {
 		cwd: root,
 		stdio: ['pipe', 'pipe', 'inherit'],
 	});
