@@ -664,6 +664,9 @@ The family is still one stage in the chain, and the count variable decides it:
 - The count must be a canonical non-negative integer: no sign, no leading zero,
   no blanks, at most 10000. Anything else is a `TYPE_MISMATCH` or
   `CONSTRAINT_VIOLATED` error, never a fall-through.
+- The count variable and all member names must be distinct across every supported
+  index. For example, `M{index}1` and `M1{index}` cannot be used together because
+  both name `M11` at index 1.
 - Every declared entry needs every member. A missing one is an error naming the
   concrete variable, such as `GIT_CONFIG_VALUE_1`. An empty string counts as
   set and reaches the flag's own validation.
