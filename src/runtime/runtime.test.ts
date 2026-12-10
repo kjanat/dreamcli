@@ -290,6 +290,16 @@ describe('createNodeAdapter', () => {
 		expect(adapter.stdinIsTTY).toBe(true);
 	});
 
+	it('reports the prompt output terminal independently of stdout', () => {
+		const adapter = createNodeAdapter(
+			mockNodeProcess({ stderr: { isTTY: true, write: immediateWrite } }),
+		);
+		expect(adapter.isTTY).toBe(false);
+		expect(adapter.stderrIsTTY).toBe(true);
+		expect(createTestAdapter({ isTTY: true }).stderrIsTTY).toBe(false);
+		expect(createTestAdapter({ stderrIsTTY: true }).stderrIsTTY).toBe(true);
+	});
+
 	it('routes stdout writes to process.stdout.write', () => {
 		const writeFn = vi.fn();
 		const mockProc = mockNodeProcess({ stdout: { isTTY: false, write: writeFn } });

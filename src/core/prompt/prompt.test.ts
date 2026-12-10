@@ -265,6 +265,13 @@ describe('createTerminalPrompter', () => {
 			expect(lines[0]).toContain('Name:');
 		});
 
+		it('keeps a question mark as the input prompt delimiter', async () => {
+			const { write, lines } = captureWrite();
+			const prompter = createTerminalPrompter(mockRead(['tools']), write);
+			await prompter.promptOne({ kind: 'input', message: 'Where should I create your CLI?' });
+			expect(lines[0]).toBe('Where should I create your CLI? ');
+		});
+
 		it('shows placeholder when set', async () => {
 			const { write, lines } = captureWrite();
 			const prompter = createTerminalPrompter(mockRead(['test']), write);

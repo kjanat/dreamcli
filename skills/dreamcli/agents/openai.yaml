@@ -1,0 +1,4 @@
+interface:
+  display_name: "DreamCLI"
+  short_description: "Build typed DreamCLI consumer CLIs quickly"
+  default_prompt: "Use $dreamcli to scaffold a Bun-first DreamCLI CLI with tests."
