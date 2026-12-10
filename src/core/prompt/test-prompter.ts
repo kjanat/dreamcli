@@ -79,9 +79,8 @@ interface TestPrompterOptions {
  *
  * For `input` prompts that declare a `validate` function, a string answer is
  * validated just as the terminal prompter does. An answer that fails validation
- * is rejected as a cancellation (`{ answered: false }`) — mirroring the terminal
- * prompter exhausting its retries — so prompt validation is integration-testable
- * via {@linkcode runCommand} rather than silently accepted as the resolved value.
+ * is reported as a cancellation (`{ answered: false }`) in this engine,
+ * rather than accepted as the resolved value.
  * Password prompts instead consume further queued answers on validation failure,
  * and reject with `PROMPT_INVALID` after ten invalid attempts. Input prompts
  * also retry empty answers when `empty: 'retry'`; ordinary validator failures
