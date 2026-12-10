@@ -230,6 +230,9 @@ fallback behavior for compatibility.
 | `select`      | Single choice    | Enum value |
 | `multiselect` | Multiple choices | Array      |
 
+An `input` prompt on an enum flag or argument accepts only its declared values.
+An off-list answer shows the available values and asks again.
+
 ## Per-Command Interactive Resolver
 
 For conditional prompts that depend on other resolved values:

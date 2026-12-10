@@ -126,11 +126,11 @@ function createTestPrompter(
 					if (config.kind === 'password') throw new PromptCancelledError();
 					return Promise.resolve({ answered: false });
 				}
-				// Retry passwords and empty-input policies from the same queue; ordinary
+				// Retry passwords, empty-input policies, and enum choice failures from the same queue; ordinary
 				// validator failures retain their compatibility cancellation fallback.
 				if ((config.kind === 'input' || config.kind === 'password') && typeof answer === 'string') {
 					const prepared = await prepareTextAnswer(config, answer);
-					if (!prepared.ok && (config.kind === 'password' || prepared.reason === 'empty')) continue;
+					if (!prepared.ok && (config.kind === 'password' || prepared.reason !== 'validation')) continue;
 					return prepared.ok ? { answered: true, value: prepared.value } : { answered: false };
 				}
 				return Promise.resolve({ answered: true, value: answer });
