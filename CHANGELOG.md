@@ -17,12 +17,22 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - [ ] Verify the version PR's latest commit is signed and all required checks pass before merging. Merging starts publication automatically, with no further approval.
 - [ ] Follow Beepboop's release execution through npm and JSR publication, the version tag and GitHub Release, and the docs deployment.
 
+## [5.8.0] - 2026-12-10
+
+### Added
+
+- The docs now serve generated example and API reference pages as Markdown under `/raw/` and include them in `llms.txt` and `llms-full.txt`. ([#337](https://github.com/kjanat/dreamcli/pull/337))
+
 ### Changed
 
 - Bash and Zsh completion tests now use Bun’s terminal API instead of Python. A stalled prompt reports the input that timed out. CI installs Zsh and bash-completion so both suites run under Node and Bun. ([#329](https://github.com/kjanat/dreamcli/pull/329))
 
 ### Fixed
 
+- Text prompts for enum flags ask again when you enter a value outside the list and show the allowed values. ([#357](https://github.com/kjanat/dreamcli/pull/357))
+- Flag and argument prompts now report `PROMPT_INVALID` when you run out of retries instead of silently taking the default. Non-password prompts still use the default on cancellation or end of input. ([#358](https://github.com/kjanat/dreamcli/pull/358))
+- Indexed environment bindings reject templates that can reuse a variable name across entries or fields, or use the count variable's name for a value. ([#356](https://github.com/kjanat/dreamcli/pull/356))
+- Unknown docs URLs return a 404 instead of serving the home page. ([#337](https://github.com/kjanat/dreamcli/pull/337))
 - Documentation search falls back to the uncompressed index if the compressed index fails to load or decompress. If both requests fail, reopening search retries without a page reload. ([#328](https://github.com/kjanat/dreamcli/pull/328))
 - Documentation builds can restart in the same process after a failure. They discard partial hover data and regenerate cached highlights when the renderer changes. ([#328](https://github.com/kjanat/dreamcli/pull/328))
 
@@ -1289,7 +1299,8 @@ The stable 3.0.0 release. It ships the code of 3.0.0-rc.20 plus the fix and docu
 - MIT License.
 - Markdownlint configuration.
 
-[Unreleased]: https://github.com/kjanat/dreamcli/compare/v5.7.0...HEAD
+[Unreleased]: https://github.com/kjanat/dreamcli/compare/v5.8.0...HEAD
+[5.8.0]: https://github.com/kjanat/dreamcli/compare/v5.7.0...v5.8.0
 [5.7.0]: https://github.com/kjanat/dreamcli/compare/v5.6.0...v5.7.0
 [5.6.0]: https://github.com/kjanat/dreamcli/compare/v5.5.0...v5.6.0
 [5.5.0]: https://github.com/kjanat/dreamcli/compare/v5.4.0...v5.5.0
