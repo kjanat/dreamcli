@@ -32,7 +32,7 @@ it.each(['flag', 'arg'] as const)(
 
 		expect(result.exitCode).toBe(0);
 		expect(result.stdout).toEqual(['eu\n']);
-		expect(messages).toEqual(['Region?: ', 'Please enter one of: us, eu.\n', 'Region?: ']);
+		expect(messages).toEqual(['Region? ', 'Please enter one of: us, eu.\n', 'Region? ']);
 		expect(answers).toEqual([]);
 	},
 );
