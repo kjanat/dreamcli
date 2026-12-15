@@ -77,8 +77,7 @@ type ValueFailure =
 
 /** The outcome of decoding one raw value. */
 type ValueResult<T> =
-	| { readonly ok: true; readonly value: T }
-	| { readonly ok: false; readonly failure: ValueFailure };
+	{ readonly ok: true; readonly value: T } | { readonly ok: false; readonly failure: ValueFailure };
 
 /** Reads one raw value from one input surface into a typed value. */
 type ValueDecoder<T> = (raw: unknown, input: ValueInput) => ValueResult<T>;
