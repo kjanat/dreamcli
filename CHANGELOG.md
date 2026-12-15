@@ -19,6 +19,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [5.9.0] - 2026-12-15
+
 ### Added
 
 - Use `.completions({ as: 'flag', alias: 'hidden' })` to keep existing `tool completions zsh` startup lines working while only advertising `--completions`. ([#366](https://github.com/kjanat/dreamcli/pull/366))
@@ -1309,7 +1311,8 @@ The stable 3.0.0 release. It ships the code of 3.0.0-rc.20 plus the fix and docu
 - MIT License.
 - Markdownlint configuration.
 
-[Unreleased]: https://github.com/kjanat/dreamcli/compare/v5.8.0...HEAD
+[Unreleased]: https://github.com/kjanat/dreamcli/compare/v5.9.0...HEAD
+[5.9.0]: https://github.com/kjanat/dreamcli/compare/v5.8.0...v5.9.0
 [5.8.0]: https://github.com/kjanat/dreamcli/compare/v5.7.0...v5.8.0
 [5.7.0]: https://github.com/kjanat/dreamcli/compare/v5.6.0...v5.7.0
 [5.6.0]: https://github.com/kjanat/dreamcli/compare/v5.5.0...v5.6.0

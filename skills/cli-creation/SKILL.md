@@ -55,7 +55,7 @@ deno doc --filter=CLIBuilder jsr:@kjanat/dreamcli 2>/dev/null # one symbol
 `2>/dev/null` matters: deno writes download and type-check progress to stderr,
 which otherwise swamps the documentation output.
 
-To look up a specific release, use `jsr:@kjanat/dreamcli@5.8.0` and substitute
+To look up a specific release, use `jsr:@kjanat/dreamcli@5.9.0` and substitute
 the version installed in the project. `--filter` takes a declaration name; it prints nothing for a name that
 does not exist, which is itself a useful signal.
 
