@@ -50,6 +50,7 @@ import type { DispatchResult } from './dispatch.ts';
 import { dispatch, findClosestCommand, followingDispatchValueCount } from './dispatch.ts';
 import type { HelpOutputFlags } from './help-output-flags.ts';
 import { readHelpOutputFlags } from './help-output-flags.ts';
+import type { CompletionsFlagConfig } from './index.ts';
 import type { CLIPlugin } from './plugin.ts';
 import { collectPropagatedFlagEntries } from './propagate.ts';
 import { readRootOutputFlags } from './root-output-flags.ts';
@@ -75,9 +76,7 @@ interface PlannerSchemaLike {
 	 * Eager `--completions <shell>` flag configuration, when `.completions()`
 	 * was registered with `{ as: 'flag' }`. `undefined` disables interception.
 	 */
-	readonly completionsFlag:
-		| { readonly shells: readonly Shell[]; readonly options: CompletionOptions | undefined }
-		| undefined;
+	readonly completionsFlag: CompletionsFlagConfig | undefined;
 	/** Flag-parsing behavior settings (case parity) applied to flag lookups. */
 	readonly flagSettings?: ParseOptions | undefined;
 	/**
@@ -508,7 +507,7 @@ function helpHint(scopePath: string, helpOwned: boolean): { readonly suggest?: s
  */
 function planCompletionsFlag(
 	argv: readonly string[],
-	config: { readonly shells: readonly Shell[]; readonly options: CompletionOptions | undefined },
+	config: CompletionsFlagConfig,
 ): RootCompletionsOutcome | DispatchErrorOutcome | undefined {
 	const separatorIndex = argv.indexOf('--');
 	const scanEnd = separatorIndex === -1 ? argv.length : separatorIndex;
@@ -527,26 +526,33 @@ function planCompletionsFlag(
 			continue;
 		}
 
-		// No explicit value → defer to environment auto-detection.
-		if (rawShell === undefined || rawShell === '') {
-			return { kind: 'root-completions', shell: undefined, options: config.options };
-		}
-
-		const shell = normalizeShell(rawShell);
-		if (shell === undefined || !config.shells.includes(shell)) {
-			return {
-				kind: 'dispatch-error',
-				error: new ParseError(`Unknown shell '${rawShell}'`, {
-					code: 'INVALID_VALUE',
-					suggest: `Valid shells: ${config.shells.join(', ')}`,
-				}),
-			};
-		}
-
-		return { kind: 'root-completions', shell, options: config.options };
+		return planCompletionShell(rawShell, config);
 	}
 
 	return undefined;
+}
+
+function planCompletionShell(
+	rawShell: string | undefined,
+	config: CompletionsFlagConfig,
+): RootCompletionsOutcome | DispatchErrorOutcome {
+	// No explicit value → defer to environment auto-detection.
+	if (rawShell === undefined || rawShell === '') {
+		return { kind: 'root-completions', shell: undefined, options: config.options };
+	}
+
+	const shell = normalizeShell(rawShell);
+	if (shell === undefined || !config.shells.includes(shell)) {
+		return {
+			kind: 'dispatch-error',
+			error: new ParseError(`Unknown shell '${rawShell}'`, {
+				code: 'INVALID_VALUE',
+				suggest: `Valid shells: ${config.shells.join(', ')}`,
+			}),
+		};
+	}
+
+	return { kind: 'root-completions', shell, options: config.options };
 }
 
 /** Root routes include a named default only when the builder explicitly exposes it. */
@@ -765,6 +771,16 @@ function planInvocation(options: PlanInvocationOptions): InvocationPlan {
 	// keeping `app sub --help` scoped to the subcommand (version stays global by
 	// design — there is no per-command version).
 	const headScan = scanRootHead(filteredHead, rootValueFlags, helpOwned);
+	if (
+		options.schema.completionsFlag?.alias === 'hidden' &&
+		headScan.firstCommandToken === 'completions'
+	) {
+		const next = adjacentArgvValue(filteredHead, headScan.commandTokenIndex);
+		return planCompletionShell(
+			next?.startsWith('-') ? undefined : next,
+			options.schema.completionsFlag,
+		);
+	}
 	if (headScan.helpBeforeCommand !== undefined) {
 		return {
 			kind: 'root-help',
