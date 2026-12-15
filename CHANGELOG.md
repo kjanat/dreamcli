@@ -4,18 +4,28 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
-
+<!--
 ### Release checklist
 
 - [ ] Start the intended version through Beepboop and review its version PR.
-- [ ] Confirm `package.json` and `deno.json` agree, add the dated changelog section, and update the comparison links.
-- [ ] Update first-party DreamCLI pins in documentation and regenerate the import map; preserve historical examples and transitive dependency versions.
+- [ ] Confirm `package.json` and `deno.json` agree and review the dated changelog section and comparison links Beepboop generated.
+- [ ] Verify the CLI creation skill pin and regenerated import map match the release. Preserve historical examples and transitive dependency versions.
 - [ ] Run `runner run -s schema:emit version:check ci smoke`.
 - [ ] Pack with `bun pm pack --quiet --ignore-scripts` and inspect the tarball's files and version.
 - [ ] Confirm generators and formatters leave no unexpected worktree changes, then commit and push the preparation changes.
 - [ ] Verify the version PR's latest commit is signed and all required checks pass before merging. Merging starts publication automatically, with no further approval.
 - [ ] Follow Beepboop's release execution through npm and JSR publication, the version tag and GitHub Release, and the docs deployment.
+-->
+
+## [Unreleased]
+
+### Added
+
+- Use `.completions({ as: 'flag', alias: 'hidden' })` to keep existing `tool completions zsh` startup lines working while only advertising `--completions`. ([#366](https://github.com/kjanat/dreamcli/pull/366))
+
+### Fixed
+
+- Bash, Zsh, Fish and PowerShell scripts now show the configured program name and `--completions` in usage and installation instructions when completions are registered as a flag. ([#365](https://github.com/kjanat/dreamcli/issues/365))
 
 ## [5.8.0] - 2026-12-10
 
