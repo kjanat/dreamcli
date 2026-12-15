@@ -11,14 +11,7 @@ import { dirname, extname, relative, resolve } from 'node:path';
 import ts from 'typescript';
 
 export type PublicApiSymbolKind =
-	| 'asset'
-	| 'class'
-	| 'constant'
-	| 'enum'
-	| 'function'
-	| 'interface'
-	| 'type'
-	| 'unknown';
+	'asset' | 'class' | 'constant' | 'enum' | 'function' | 'interface' | 'type' | 'unknown';
 
 export interface PublicApiSymbol {
 	name: string;
