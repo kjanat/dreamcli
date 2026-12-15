@@ -40,10 +40,7 @@ function excludesOtherInputs(constraint: CommandConstraint): boolean {
 }
 
 type InputName<F extends string, A extends string> =
-	| F
-	| A
-	| { readonly kind: 'flag'; readonly name: F }
-	| { readonly kind: 'arg'; readonly name: A };
+	F | A | { readonly kind: 'flag'; readonly name: F } | { readonly kind: 'arg'; readonly name: A };
 
 /** Build relationships using the names declared on a command. */
 interface ConstraintBuilder<F extends string, A extends string> {

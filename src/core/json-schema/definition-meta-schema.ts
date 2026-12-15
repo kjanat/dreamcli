@@ -52,12 +52,7 @@ type FragmentKey<T> = T extends unknown ? keyof T : never;
  * `envFromName`, which registration on a command resolves into `envVar`.
  */
 type UnserializableField =
-	| typeof schemaBrand
-	| 'completion'
-	| 'parseFn'
-	| 'standard'
-	| 'aggregateStandard'
-	| 'envFromName';
+	typeof schemaBrand | 'completion' | 'parseFn' | 'standard' | 'aggregateStandard' | 'envFromName';
 
 /** Flag fields that survive definition serialization. */
 type SerializedFlagField = Exclude<keyof FlagSchema, UnserializableField>;
