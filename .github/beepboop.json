@@ -4,6 +4,15 @@
 		"dreamcli": {
 			"packages": ["pkg:jsr/%40kjanat/dreamcli", "pkg:npm/%40kjanat/dreamcli"],
 			"versionScope": "one-for-stream",
+			"versionFiles": [
+				{ "path": "CHANGELOG.md", "format": "keep-a-changelog" },
+				{
+					"path": "skills/cli-creation/SKILL.md",
+					"format": "text",
+					"prefix": "`jsr:@kjanat/dreamcli@",
+					"suffix": "`"
+				}
+			],
 			"mustPublish": ["pkg:jsr/%40kjanat/dreamcli", "pkg:npm/%40kjanat/dreamcli"],
 			"prepare": {
 				"strategy": "managed",
