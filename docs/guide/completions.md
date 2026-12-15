@@ -96,7 +96,13 @@ cli('mycli')
   .completions({ rootMode: 'surface' });
 ```
 
-Users install completions by sourcing the output:
+To expose `mycli --completions zsh`, use `.completions({ as: 'flag' })`. When migrating
+existing users, `.completions({ as: 'flag', alias: 'hidden' })` also accepts
+`mycli completions zsh` in old startup files. Both spellings print the same script
+with flag-based instructions. The alias stays out of help and command suggestions
+and requires the `completions` route to be free.
+
+With the default command registration, users install completions by sourcing the output:
 
 ```bash
 # bash
