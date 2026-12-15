@@ -135,14 +135,71 @@ function invalidBindingError(part: string, fault: string, suggest: string): CLIE
 	});
 }
 
+/** Match a concrete name against every supported expansion of a template. */
+function envTemplateMatcher(parts: string[]): (name: string) => boolean {
+	const slots = parts.length - 1;
+	const literalLength = parts.reduce((length, part) => length + part.length, 0);
+	const firstLength = parts[0]?.length ?? 0;
+	return (name) => {
+		// Its length fixes the digit width; the first placeholder fixes every repeat.
+		const width = (name.length - literalLength) / slots;
+		if (width < 1 || !Number.isInteger(width)) return false;
+		const digits = name.slice(firstLength, firstLength + width);
+		const index = Number(digits);
+		return (
+			Number.isInteger(index) &&
+			index >= 0 &&
+			index < MAX_INDEXED_ENV_COUNT &&
+			String(index) === digits &&
+			parts.join(digits) === name
+		);
+	};
+}
+
+/** Find a concrete name shared by a member template and another member or count. */
+function sharedEnvName(template: string, other: string): string | undefined {
+	const parts = template.split(ENV_INDEX_PLACEHOLDER);
+	const others = other.split(ENV_INDEX_PLACEHOLDER);
+	if (others.length === 1) return envTemplateMatcher(parts)(other) ? other : undefined;
+
+	// Most template pairs are clearly distinct from their literal ends alone.
+	const compatible = (a: string, b: string) => a.startsWith(b) || b.startsWith(a);
+	const last = parts.at(-1) ?? '';
+	const otherLast = others.at(-1) ?? '';
+	if (
+		!compatible(parts[0] ?? '', others[0] ?? '') ||
+		!(last.endsWith(otherLast) || otherLast.endsWith(last))
+	) {
+		return undefined;
+	}
+
+	const matches = envTemplateMatcher(others);
+	for (let index = 0; index < MAX_INDEXED_ENV_COUNT; index++) {
+		const name = parts.join(String(index));
+		if (matches(name)) return name;
+	}
+	return undefined;
+}
+
+function checkEnvNames(part: string, template: string, earlier: string, other: string): void {
+	const collision = sharedEnvName(template, earlier);
+	if (collision !== undefined) {
+		throw invalidBindingError(
+			part,
+			`can name the same variable '${collision}' as '${other}'`,
+			'Give the count and every member a distinct variable name at every index',
+		);
+	}
+}
+
 /**
  * Validate an indexed binding and copy it into the frozen form a schema stores.
  *
  * Exactly one of `value` and `fields` must be present. The count names a plain
  * variable; every member template carries `{index}` and no other braces, so a
  * typo such as `{idx}` fails here rather than reading the literal name. Record
- * fields must be non-empty and use distinct templates, since two fields read
- * from one variable could never disagree.
+ * fields must be non-empty. The count and all expanded members must select
+ * distinct variable names, even across entries.
  *
  * @param binding - The binding a builder or definition declares.
  * @returns A frozen copy, with record fields in declaration order.
@@ -186,7 +243,9 @@ function normalizeIndexedEnvBinding(binding: IndexedEnvBinding): IndexedEnvBindi
 				`Use a template such as ITEM_${ENV_INDEX_PLACEHOLDER}`,
 			);
 		}
-		return Object.freeze({ count: binding.count, value: binding.value as string });
+		const value = binding.value as string;
+		checkEnvNames('value', value, binding.count, 'count');
+		return Object.freeze({ count: binding.count, value });
 	}
 
 	const fields: unknown = binding.fields;
@@ -225,6 +284,10 @@ function normalizeIndexedEnvBinding(binding: IndexedEnvBinding): IndexedEnvBindi
 				`reuses the template of field '${other}'`,
 				'Give every field its own variable template',
 			);
+		}
+		checkEnvNames(`fields.${field}`, template as string, binding.count, 'count');
+		for (const [earlier, previousField] of seen) {
+			checkEnvNames(`fields.${field}`, template as string, earlier, `fields.${previousField}`);
 		}
 		seen.set(template as string, field);
 	}

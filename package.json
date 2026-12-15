@@ -1,6 +1,6 @@
 {
 	"name": "@kjanat/dreamcli",
-	"version": "5.7.0",
+	"version": "5.9.0",
 	"description": "CLI types so tight they hurt. Schema in, full framework out.",
 	"keywords": [
 		"dreamcli",
@@ -164,7 +164,7 @@
 		"knip": "6.49.0",
 		"publint": "^0.3.25",
 		"runner-run": "0.28.0",
-		"tsdown": "0.23.7",
+		"tsdown": "0.23.10",
 		"tsrs": "catalog:",
 		"typescript": "catalog:",
 		"vitest": "catalog:",
@@ -187,16 +187,16 @@
 		}
 	},
 	"volta": {
-		"node": "26.14.0",
+		"node": "26.15.0",
 		"npm": "12.2.3"
 	},
 	"publishConfig": {
 		"access": "public"
 	},
 	"catalog": {
-		"@types/bun": "^1.4.3",
-		"@types/node": ">=26.6.5",
-		"tsrs": "^7.1.0-beta.tsrs5",
+		"@types/bun": "^1.4.5",
+		"@types/node": ">=26.6.12",
+		"tsrs": "7.1.0-rc.2",
 		"typescript": ">=6.0.3,<7",
 		"vitest": "^5.1.2"
 	},

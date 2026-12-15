@@ -104,13 +104,18 @@ function commandReservesCompletionsFlag(schema: CommandSchema): boolean {
 }
 
 /**
- * Reject a command whose flags would be shadowed by the eager `--completions`
- * flag once `.completions({ as: 'flag' })` is active. Because the planner
- * intercepts `--completions` before dispatch, such a flag could never be reached.
+ * Reject routes shadowed by the optional root alias and flags shadowed by
+ * eager `--completions` interception at any depth.
  *
  * @internal
  */
-function assertNoCompletionsFlagCollision(schema: CommandSchema): void {
+function assertNoCompletionsFlagCollision(schema: CommandSchema, alias?: 'hidden'): void {
+	if (alias === 'hidden' && commandRoutes(schema).includes(COMPLETIONS_FLAG_NAME)) {
+		throw new CLIError("Command route 'completions' conflicts with the hidden completions alias", {
+			code: 'DUPLICATE_COMMAND',
+			suggest: "Remove alias: 'hidden' or rename the command route",
+		});
+	}
 	if (commandReservesCompletionsFlag(schema)) {
 		throw new CLIError(
 			`Command '${schema.name}' defines a '--${COMPLETIONS_FLAG_NAME}' flag, which is reserved by .completions({ as: 'flag' })`,
@@ -334,6 +339,8 @@ interface CompletionRegistrationOptions extends CompletionOptions {
 	 * @defaultValue `'command'`
 	 */
 	readonly as?: 'command' | 'flag';
+	/** In flag mode, also accept the legacy `completions [shell]` route without advertising it. */
+	readonly alias?: 'hidden';
 }
 
 /** The generator half of {@link CompletionRegistrationOptions}. @internal */
@@ -354,6 +361,8 @@ function completionGeneratorOptions(
  *
  */
 interface CompletionsFlagConfig {
+	/** Optional compatibility route for existing shell startup files. */
+	readonly alias?: 'hidden';
 	/** Shell targets the flag accepts (mirrors {@link SHELLS}). */
 	readonly shells: readonly Shell[];
 	/** Generator options captured at build time (e.g. `functionPrefix`, `rootMode`). */
@@ -802,7 +811,7 @@ function createCLISchema(definition: CLIDefinition): CLISchema {
 	);
 	if (schema.completionsFlag !== undefined) {
 		for (const cmd of allCommands) {
-			if (cmd !== undefined) assertNoCompletionsFlagCollision(cmd);
+			if (cmd !== undefined) assertNoCompletionsFlagCollision(cmd, schema.completionsFlag.alias);
 		}
 	}
 	return schema;
@@ -1589,7 +1598,7 @@ class CLIBuilder {
 			this.schema.versionAlias,
 		);
 		if (this.schema.completionsFlag !== undefined) {
-			assertNoCompletionsFlagCollision(cmd.schema);
+			assertNoCompletionsFlagCollision(cmd.schema, this.schema.completionsFlag.alias);
 		}
 
 		const compiled = compiledStateOf(this);
@@ -1682,7 +1691,7 @@ class CLIBuilder {
 			this.schema.versionAlias,
 		);
 		if (this.schema.completionsFlag !== undefined) {
-			assertNoCompletionsFlagCollision(cmd.schema);
+			assertNoCompletionsFlagCollision(cmd.schema, this.schema.completionsFlag.alias);
 		}
 
 		const compiled = compiledStateOf(this);
@@ -1727,7 +1736,8 @@ class CLIBuilder {
 	 * `{ as: 'flag' }` it instead exposes an eager `--completions <shell>` flag on
 	 * the CLI root — no subcommand is registered, so a default command stays the
 	 * lone root surface. The flag may be given without a value to auto-detect the
-	 * shell from `$SHELL` / `$PSModulePath`.
+	 * shell from `$SHELL` / `$PSModulePath`. Add `alias: 'hidden'` in flag mode
+	 * to keep existing `completions [shell]` startup lines working.
 	 *
 	 * In subcommand mode, call this **after** registering all other commands so
 	 * the completion script includes the full command set: that path snapshots the
@@ -1768,15 +1778,19 @@ class CLIBuilder {
 			// The planner intercepts `--completions` before dispatch, so no command
 			// may already reserve that flag name.
 			if (this.schema.defaultCommand !== undefined) {
-				assertNoCompletionsFlagCollision(this.schema.defaultCommand);
+				assertNoCompletionsFlagCollision(this.schema.defaultCommand, options.alias);
 			}
 			for (const registered of this.schema.commands) {
-				assertNoCompletionsFlagCollision(registered);
+				assertNoCompletionsFlagCollision(registered, options.alias);
 			}
 			return rebuild(this, {
 				...this.schema,
 				hasBuiltInCompletions: true,
-				completionsFlag: { shells: SHELLS, options: completionGeneratorOptions(options) },
+				completionsFlag: {
+					shells: SHELLS,
+					options: completionGeneratorOptions(options),
+					...(options.alias !== undefined ? { alias: options.alias } : {}),
+				},
 			});
 		}
 

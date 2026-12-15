@@ -49,6 +49,11 @@ function programTag(schema: CLISchema): string {
 	return schema.version === undefined ? schema.name : `${schema.name} v${schema.version}`;
 }
 
+/** Invocation shown in usage and installation comments. */
+function completionInvocation(schema: CLISchema): string {
+	return `${schema.name} ${schema.completionsFlag === undefined ? 'completions' : '--completions'}`;
+}
+
 // --- CompletionOptions — generator configuration
 
 /**
@@ -365,6 +370,7 @@ function separateBooleanForms(
 export { getVisibleNegatedName } from '#internals/core/schema/flag.ts';
 export type { CommandNode, CompletionOptions, RootCompletionSurface };
 export {
+	completionInvocation,
 	hasCompletionConflicts,
 	hasDynamicCompletion,
 	programTag,

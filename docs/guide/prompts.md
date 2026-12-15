@@ -217,8 +217,9 @@ printed. A host without hidden-input support reports `PROMPT_UNSUPPORTED`
 before reading; it never uses visible input as a fallback.
 
 Cancelling a password prompt aborts execution, including schema-bound password
-prompts. Existing non-password schema prompts retain their cancellation
-fallback behavior for compatibility.
+prompts. Other schema prompts fall through to the flag or argument default on
+cancellation or EOF. Exhausting the retry limit instead fails with
+`PROMPT_INVALID` without using that default.
 
 ## Prompt Types
 
@@ -229,6 +230,9 @@ fallback behavior for compatibility.
 | `confirm`     | Yes/No           | `boolean`  |
 | `select`      | Single choice    | Enum value |
 | `multiselect` | Multiple choices | Array      |
+
+An `input` prompt on an enum flag or argument accepts only its declared values.
+An off-list answer shows the available values and asks again.
 
 ## Per-Command Interactive Resolver
 

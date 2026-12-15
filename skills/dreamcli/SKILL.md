@@ -44,6 +44,9 @@ deno doc --quiet --filter=runCommand "jsr:@kjanat/dreamcli@$version/testkit"
 Use `--json` for structured documentation, or omit `--filter` to list exports.
 For a JSR-only project, use the exact version resolved in `deno.lock`.
 
+For example, the current release is `jsr:@kjanat/dreamcli@5.9.0`.
+If `--filter` returns nothing, check the declaration name against that release’s exports.
+
 The website tracks current guides. Find a page in the index, then request its
 authored Markdown using content negotiation or the direct raw URL:
 

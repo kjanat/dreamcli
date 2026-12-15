@@ -107,6 +107,47 @@ describe('normalizeIndexedEnvBinding()', () => {
 		expect(error.message).toBe(`Indexed env binding ${message}`);
 	});
 
+	it.each<[string, IndexedEnvBinding, string, string]>([
+		[
+			'two fields at the same index',
+			{ count: 'N', fields: { a: 'M{index}1', b: 'M1{index}' } },
+			'fields.b',
+			'M11',
+		],
+		[
+			'two fields at different indices',
+			{ count: 'N', fields: { a: 'M{index}', b: 'M1{index}' } },
+			'fields.b',
+			'M10',
+		],
+		[
+			'a count and a field at the last allowed index',
+			{ count: 'M9999', fields: { a: 'M{index}' } },
+			'fields.a',
+			'M9999',
+		],
+		[
+			'a count and a repeated placeholder',
+			{ count: 'M12_12', value: 'M{index}_{index}' },
+			'value',
+			'M12_12',
+		],
+	])('rejects a variable shared by %s', (_label, binding, part, variable) => {
+		const error = schemaError(() => normalizeIndexedEnvBinding(binding));
+		expect(error.code).toBe('INVALID_SCHEMA');
+		expect(error.details).toMatchObject({ part });
+		expect(error.message).toContain(`same variable '${variable}'`);
+	});
+
+	it('accepts similar templates and count names that cannot overlap', () => {
+		const binding = { count: 'M10000', fields: { a: 'M{index}', b: 'M0{index}' } };
+		expect(normalizeIndexedEnvBinding(binding)).toEqual(binding);
+		expect(normalizeIndexedEnvBinding({ count: 'M12_34', value: 'M{index}_{index}' })).toEqual({
+			count: 'M12_34',
+			value: 'M{index}_{index}',
+		});
+	});
+
 	it('rejects a binding with both value and fields, or neither', () => {
 		const both = { count: 'N', value: 'V_{index}', fields: { a: 'A_{index}' } };
 		const neither = { count: 'N' };

@@ -479,7 +479,7 @@ async function resolvePromptValueWithConfig(
 	const result = await prompter.promptOne(resolvedConfig);
 
 	if (!result.answered) {
-		if (promptConfig.kind === 'password' && result.reason === 'invalid')
+		if (result.reason === 'invalid')
 			throw new CLIError('Too many invalid prompt answers', {
 				code: 'PROMPT_INVALID',
 				exitCode: 2,

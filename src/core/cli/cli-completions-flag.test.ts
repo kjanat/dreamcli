@@ -270,3 +270,82 @@ describe('.help() configuration', () => {
 		expect(output).not.toContain('--port');
 	});
 });
+
+describe('hidden completions compatibility route', () => {
+	const options = { as: 'flag', alias: 'hidden' } as const;
+	const base = cli('tool').command(command('get'));
+	const app = base.completions(options);
+	const flagOnly = base.completions({ as: 'flag' });
+
+	it.each([
+		['bash', 'source <(custom --completions bash)', 3],
+		['zsh', 'source <(custom --completions zsh)', 2],
+		['fish', 'source (custom --completions fish | psub)', 2],
+		['powershell', 'custom --completions powershell | Out-String | Invoke-Expression', 2],
+	] as const)(
+		'prints identical %s scripts with flag usage and installation examples',
+		async (shell, usage, count) => {
+			const runtime = { help: { binName: 'custom' } };
+			const result = await flagOnly.execute(['--completions', shell], runtime);
+			expect(result.exitCode).toBe(0);
+			const script = result.stdout.join('');
+			expect(script).toContain(`${usage}\n`);
+			expect(script).toContain(`custom --completions ${shell} > `);
+			expect(script.split(`custom --completions ${shell}`)).toHaveLength(count + 1);
+			expect(script).not.toContain('custom completions ');
+			for (const spelling of ['--completions', 'completions']) {
+				const output = await app.execute([spelling, shell], runtime);
+				expect(output.exitCode).toBe(0);
+				expect(output.stdout.join('')).toBe(script);
+			}
+			const commandResult = await base.completions().execute(['completions', shell], runtime);
+			const commandScript = commandResult.stdout.join('');
+			expect(commandScript).toContain(`${usage.replace('--completions', 'completions')}\n`);
+			expect(commandScript).toContain(`custom completions ${shell} > `);
+			expect(commandScript).not.toContain('custom --completions ');
+		},
+	);
+
+	it('leaves help unchanged and keeps the route opt-in', async () => {
+		expect((await app.execute(['--help'])).stdout).toEqual(
+			(await flagOnly.execute(['--help'])).stdout,
+		);
+		expect((await flagOnly.execute(['completions', 'bash'])).exitCode).not.toBe(0);
+	});
+
+	it.each([
+		[[], { SHELL: '/bin/zsh' }, 0],
+		[[], { PSModulePath: 'modules' }, 0],
+		[[], {}, 1],
+		[['ksh'], {}, 2],
+	] as const)(
+		'shares shell detection and validation for %j with %j',
+		async (args, env, exitCode) => {
+			const flagResult = await app.execute(['--completions', ...args], { env });
+			const legacy = await app.execute(['completions', ...args], { env });
+			expect(legacy.exitCode).toBe(exitCode);
+			expect(legacy.exitCode).toBe(flagResult.exitCode);
+			expect(legacy.stdout).toEqual(flagResult.stdout);
+			expect(legacy.stderr).toEqual(flagResult.stderr);
+		},
+	);
+
+	it('only intercepts the root command position', async () => {
+		const nested = command('completions').action(({ out }) => out.log('nested'));
+		const routes = app.command(command('group').command(nested)).default(
+			command('show')
+				.flag('name', flag.string().required())
+				.action(({ flags, out }) => out.log(flags.name)),
+		);
+		expect((await routes.execute(['group', 'completions'])).stdout.join('')).toBe('nested\n');
+		expect((await routes.execute(['--name', 'completions'])).stdout.join('')).toBe('completions\n');
+	});
+
+	it('rejects collisions in either order only when the alias is enabled', () => {
+		for (const cmd of [command('completions'), command('other').alias('completions')]) {
+			expect(() => base.command(cmd).completions(options)).toThrow(/route 'completions'/);
+			expect(() => app.command(cmd)).toThrow(/route 'completions'/);
+			expect(() => flagOnly.command(cmd)).not.toThrow();
+		}
+	});
+});

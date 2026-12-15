@@ -435,6 +435,54 @@ describe('prompt sessions', () => {
 
 describe('password and text schema prompts', () => {
 	it.each(['flag', 'arg'] as const)(
+		'distinguishes exhausted terminal retries from EOF for a schema %s',
+		async (surface) => {
+			const definition = prompt.input({
+				message: 'Value',
+				validate: (value) => value === 'valid' || 'Try again.',
+			});
+			const cmd =
+				surface === 'flag'
+					? command('send')
+							.flag('value', flag.string().default('fallback').prompt(definition))
+							.action(({ flags, out }) => out.log(flags.value))
+					: command('send')
+							.arg('value', arg.string().default('fallback').prompt(definition))
+							.action(({ args, out }) => out.log(args.value));
+			const app = cli('test').command(cmd);
+			const run = async (answers: string[]) => {
+				const stdout: string[] = [];
+				const stderr: string[] = [];
+				let reads = 0;
+				const adapter = createTestAdapter({
+					argv: ['bun', 'test', 'send'],
+					stdinIsTTY: true,
+					stdin: async () => answers[reads++] ?? null,
+					stdout: (text) => stdout.push(text),
+					stderr: (text) => stderr.push(text),
+				});
+				const exit = await app.run({ adapter }).catch((error: unknown) => error);
+				return { exit, stdout, stderr: stderr.join(''), reads };
+			};
+			const exhausted = await run(Array.from({ length: 10 }, () => 'invalid'));
+			expect(exhausted.exit).toMatchObject({ code: 2 });
+			expect(exhausted.stdout).toEqual([]);
+			expect(exhausted.stderr).toContain('Too many invalid prompt answers');
+			expect(exhausted.reads).toBe(10);
+
+			const unanswered = await run(['invalid']);
+			expect(unanswered.exit).toMatchObject({ code: 0 });
+			expect(unanswered.stdout).toEqual(['fallback\n']);
+			expect(unanswered.reads).toBe(2);
+
+			const accepted = await run([...Array.from({ length: 9 }, () => 'invalid'), 'valid']);
+			expect(accepted.exit).toMatchObject({ code: 0 });
+			expect(accepted.stdout).toEqual(['valid\n']);
+			expect(accepted.reads).toBe(10);
+		},
+	);
+
+	it.each(['flag', 'arg'] as const)(
 		'preserves custom password exhaustion for a schema %s',
 		async (surface) => {
 			let cmd = command('login');

@@ -9,7 +9,6 @@
  * @internal
  */
 
-import type { CompletionOptions, Shell } from '#internals/core/completion/shell.ts';
 import type { ConfigLoader } from '#internals/core/config/index.ts';
 import type { PackageJsonData } from '#internals/core/config/package-json.ts';
 import { CLIError, ParseError } from '#internals/core/errors/index.ts';
@@ -30,6 +29,7 @@ import { extractConfigFlag } from './config-flag.ts';
 import type { HelpLinks } from './help-links.ts';
 import { deriveHelpLinks } from './help-links.ts';
 import type { HelpOutputFlags } from './help-output-flags.ts';
+import type { CompletionsFlagConfig } from './index.ts';
 import {
 	invocationArgv,
 	isPlannedHelp,
@@ -103,9 +103,7 @@ interface RuntimePreflightSchemaLike {
 	/** Whether `.completions()` registered the built-in completions command/flag. */
 	readonly hasBuiltInCompletions: boolean;
 	/** Eager `--completions <shell>` flag config; `undefined` disables interception. */
-	readonly completionsFlag:
-		| { readonly shells: readonly Shell[]; readonly options: CompletionOptions | undefined }
-		| undefined;
+	readonly completionsFlag: CompletionsFlagConfig | undefined;
 	/** Consumer-configured root-help defaults. */
 	readonly helpConfig:
 		| {

@@ -4,18 +4,40 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
-
+<!--
 ### Release checklist
 
 - [ ] Start the intended version through Beepboop and review its version PR.
-- [ ] Confirm `package.json` and `deno.json` agree, add the dated changelog section, and update the comparison links.
-- [ ] Update first-party DreamCLI pins in documentation and regenerate the import map; preserve historical examples and transitive dependency versions.
+- [ ] Confirm `package.json` and `deno.json` agree and review the dated changelog section and comparison links Beepboop generated.
+- [ ] Verify the CLI creation skill pin and regenerated import map match the release. Preserve historical examples and transitive dependency versions.
 - [ ] Run `runner run -s schema:emit version:check ci smoke`.
 - [ ] Pack with `bun pm pack --quiet --ignore-scripts` and inspect the tarball's files and version.
 - [ ] Confirm generators and formatters leave no unexpected worktree changes, then commit and push the preparation changes.
 - [ ] Verify the version PR's latest commit is signed and all required checks pass before merging. Merging starts publication automatically, with no further approval.
 - [ ] Follow Beepboop's release execution through npm and JSR publication, the version tag and GitHub Release, and the docs deployment.
+-->
+
+## [Unreleased]
+
+### Added
+
+- `dreamcli create <directory>` (alias `init`) scaffolds a TypeScript CLI with a working command, build, tests and GitHub Actions workflow. ([#331](https://github.com/kjanat/dreamcli/pull/331))
+
+## [5.9.0] - 2026-12-15
+
+### Added
+
+- Use `.completions({ as: 'flag', alias: 'hidden' })` to keep existing `tool completions zsh` startup lines working while only advertising `--completions`. ([#366](https://github.com/kjanat/dreamcli/pull/366))
+
+### Fixed
+
+- Bash, Zsh, Fish and PowerShell scripts now show the configured program name and `--completions` in usage and installation instructions when completions are registered as a flag. ([#365](https://github.com/kjanat/dreamcli/issues/365))
+
+## [5.8.0] - 2026-12-10
+
+### Added
+
+- The docs now serve generated example and API reference pages as Markdown under `/raw/` and include them in `llms.txt` and `llms-full.txt`. ([#337](https://github.com/kjanat/dreamcli/pull/337))
 
 ### Changed
 
@@ -23,6 +45,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- Text prompts for enum flags ask again when you enter a value outside the list and show the allowed values. ([#357](https://github.com/kjanat/dreamcli/pull/357))
+- Flag and argument prompts now report `PROMPT_INVALID` when you run out of retries instead of silently taking the default. Non-password prompts still use the default on cancellation or end of input. ([#358](https://github.com/kjanat/dreamcli/pull/358))
+- Indexed environment bindings reject templates that can reuse a variable name across entries or fields, or use the count variable's name for a value. ([#356](https://github.com/kjanat/dreamcli/pull/356))
+- Unknown docs URLs return a 404 instead of serving the home page. ([#337](https://github.com/kjanat/dreamcli/pull/337))
 - Documentation search falls back to the uncompressed index if the compressed index fails to load or decompress. If both requests fail, reopening search retries without a page reload. ([#328](https://github.com/kjanat/dreamcli/pull/328))
 - Documentation builds can restart in the same process after a failure. They discard partial hover data and regenerate cached highlights when the renderer changes. ([#328](https://github.com/kjanat/dreamcli/pull/328))
 
@@ -1289,7 +1315,9 @@ The stable 3.0.0 release. It ships the code of 3.0.0-rc.20 plus the fix and docu
 - MIT License.
 - Markdownlint configuration.
 
-[Unreleased]: https://github.com/kjanat/dreamcli/compare/v5.7.0...HEAD
+[Unreleased]: https://github.com/kjanat/dreamcli/compare/v5.9.0...HEAD
+[5.9.0]: https://github.com/kjanat/dreamcli/compare/v5.8.0...v5.9.0
+[5.8.0]: https://github.com/kjanat/dreamcli/compare/v5.7.0...v5.8.0
 [5.7.0]: https://github.com/kjanat/dreamcli/compare/v5.6.0...v5.7.0
 [5.6.0]: https://github.com/kjanat/dreamcli/compare/v5.5.0...v5.6.0
 [5.5.0]: https://github.com/kjanat/dreamcli/compare/v5.4.0...v5.5.0
