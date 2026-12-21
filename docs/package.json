@@ -20,8 +20,8 @@
 		"@types/hast": "3.0.5",
 		"@types/node": "catalog:",
 		"floating-vue": "^5.4.0",
-		"mermaid": "12.4.0",
-		"playwright": "1.65.1",
+		"mermaid": "13.0.0",
+		"playwright": "1.66.1",
 		"synckit": "0.12.3",
 		"tsrs": "catalog:",
 		"twoslash": "0.3.10",
@@ -31,6 +31,6 @@
 		"vitepress": "next",
 		"vitest": "catalog:",
 		"vscode-jsonrpc": "10.0.2",
-		"wrangler": "4.169.1"
+		"wrangler": "4.176.1"
 	}
 }
