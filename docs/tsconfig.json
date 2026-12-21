@@ -3,6 +3,6 @@
 	"compilerOptions": {
 		"types": ["node", "vite", "vitest"]
 	},
-	"include": ["./**/*.ts"],
+	"include": ["./**/*.ts", "./.vitepress/**/*.ts"],
 	"exclude": ["./.vitepress/cache", "./.vitepress/dist", "./node_modules"]
 }
