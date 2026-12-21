@@ -202,9 +202,8 @@ function setupMobileBottomSheet(): (() => void) | undefined {
 	};
 }
 
-// === Mermaid rendering from CDN ===
+// === Mermaid rendering ===
 
-const MERMAID_CDN = 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
 let mermaidReady: Promise<typeof import('mermaid')> | undefined;
 
 /** Warm-cool harmony: gold / indigo / sage on white */
@@ -264,7 +263,7 @@ function mermaidConfig() {
 }
 
 function loadMermaid(): Promise<typeof import('mermaid')> {
-	mermaidReady ??= import(/* @vite-ignore */ MERMAID_CDN).then((mod) => {
+	mermaidReady ??= import('mermaid').then((mod) => {
 		mod.default.initialize(mermaidConfig());
 		return mod;
 	});
