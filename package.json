@@ -161,7 +161,7 @@
 		"vitest": "catalog:",
 		"yaml": "^2.9.1"
 	},
-	"packageManager": "bun@1.4.5",
+	"packageManager": "bun@1.5.0",
 	"engines": {
 		"bun": ">=1.3",
 		"deno": ">=2.6.0",
@@ -185,7 +185,7 @@
 		"access": "public"
 	},
 	"catalog": {
-		"@types/bun": "^1.4.5",
+		"@types/bun": "^1.5.0",
 		"@types/node": ">=26.6.12",
 		"tsrs": "7.1.0-rc.2",
 		"typescript": ">=6.0.3,<7",
