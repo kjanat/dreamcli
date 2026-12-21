@@ -42,7 +42,8 @@ jobs:
   maintenance-pr:
     if: >- # actionlint:ignore case-insensitive-conditions -- master is protected and checkout pins the exact branch
       github.repository == 'kjanat/dreamcli' && github.ref_protected && github.ref == 'refs/heads/master' &&
-      !(github.event_name == 'push' && github.actor == 'renovate[bot]')
+      !(github.event_name == 'push' &&
+        (github.actor == 'renovate[bot]' || github.actor == 'beepboop-by-kjanat[bot]'))
     runs-on: ubuntu-latest
     timeout-minutes: 8
     permissions: { contents: read, id-token: write }
