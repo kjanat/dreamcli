@@ -196,10 +196,11 @@ async function promptInput(
 	if (config.kind === 'input' && config.placeholder !== undefined) hints.push(config.placeholder);
 	if (config.kind === 'input' && config.default !== undefined && !config.sensitive)
 		hints.push(`default: ${config.default}`);
-	const hint = hints.length > 0 ? ` (${hints.join(', ')})` : '';
+	const label = hints.length > 0 ? `${config.message} (${hints.join(', ')})` : config.message;
+	const suffix = /[?:]$/.test(label) ? ' ' : ': ';
 
 	while (retries < MAX_RETRIES) {
-		write(`${config.message}${hint}: `);
+		write(label + suffix);
 
 		const line = await read();
 		if (line === null) return { answered: false };

@@ -418,6 +418,15 @@ describe('createDenoAdapter', () => {
 			expect(adapter.isTTY).toBe(false);
 		});
 
+		it('uses stderr.isTerminal for the prompt output stream when available', () => {
+			const adapter = createDenoAdapter(
+				mockDeno({ stderr: { isTerminal: () => true, writeSync: () => 0 } }),
+			);
+			expect(adapter.isTTY).toBe(false);
+			expect(adapter.stderrIsTTY).toBe(true);
+			expect(createDenoAdapter(mockDeno()).stderrIsTTY).toBe(false);
+		});
+
 		it('stdinIsTTY is true when stdin.isTerminal() returns true', () => {
 			const ns = mockDeno({
 				stdin: { isTerminal: () => true, readable: mockReadableStream([]) },

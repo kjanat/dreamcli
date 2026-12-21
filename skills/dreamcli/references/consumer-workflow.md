@@ -2,28 +2,30 @@
 
 ## Goal
 
-Build a consumer-facing CLI app with DreamCLI 3.x, starting from a working
+Build a consumer-facing CLI app with DreamCLI, starting from a working
 template and ending with validated behavior.
 
 ## Inputs to confirm
 
-- CLI name (`--name`).
+- CLI name (positional argument).
 - Surface shape (`single` or `multi`).
 - Whether tests should be skipped (`--no-test`).
-- Runtime the user runs on (Bun, npm/tsx, Deno).
+- Runtime the user runs on (Bun, Node, Deno).
 - Whether the CLI needs machine-readable output, config files, or prompts —
   each adds declarations to the schema rather than code to the action.
 
 ## Implementation flow
 
-1. Scaffold starter files.
+1. Install DreamCLI in the existing project and scaffold starter files.
 
    ```bash
-   python scripts/scaffold_cli.py --name mycli --mode single --out .
+   bun add @kjanat/dreamcli
+   bunx --bun --package @kjanat/dreamcli dreamcli create mycli --out .
    ```
 
    The scaffolder detects the package manager and Vitest usage to choose either
-   a `bun:test` or Vitest starter test template.
+   a `bun:test` or Vitest starter test template. If the test imports `vitest`
+   and the project does not already declare it, run `bun add -d vitest`.
 
 2. Shape the command surface.
 
@@ -53,7 +55,8 @@ template and ending with validated behavior.
    ```bash
    bun ./mycli.ts --help
    bun ./mycli.ts --json | jq .      # stdout must parse
-   bun test ./mycli.test.ts
+   bun test ./mycli.test.ts       # for bun:test
+   bunx --bun vitest run ./mycli.test.ts # for a standalone Vitest file
    ```
 
 ## Done criteria
