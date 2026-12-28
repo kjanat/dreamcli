@@ -101,6 +101,8 @@ interface DenoNamespace {
 
 	/** Standard error — synchronous byte writer. */
 	readonly stderr: {
+		/** Whether stderr is connected to a terminal. */
+		isTerminal?(): boolean;
 		/** Write raw bytes to stderr synchronously. */
 		writeSync(p: Uint8Array): number;
 	};
@@ -347,6 +349,7 @@ function createDenoAdapter(ns?: DenoNamespace): RuntimeAdapter {
 		...(input.readSecret !== undefined ? { readSecret: input.readSecret } : {}),
 		readStdin: () => readDenoStdinAll(d, stdinIsTTY),
 		isTTY: d.stdout.isTerminal(),
+		stderrIsTTY: d.stderr.isTerminal?.() ?? false,
 		stdinIsTTY,
 		getTerminalSize: () => readDenoTerminalSize(d),
 		onTerminalResize: (listener) => onDenoTerminalResize(d, listener),

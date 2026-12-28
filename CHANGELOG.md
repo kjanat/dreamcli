@@ -19,6 +19,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- `dreamcli create <directory>` (alias `init`) scaffolds a TypeScript CLI with a working command, build, tests and GitHub Actions workflow. ([#331](https://github.com/kjanat/dreamcli/pull/331))
+
 ## [5.9.0] - 2026-12-15
 
 ### Added

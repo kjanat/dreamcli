@@ -785,6 +785,13 @@ describe('isMainModule', () => {
 		expect(isMainModule(import.meta)).toBe(false);
 	});
 
+	it('recognizes the Node entry script when the runtime omits import.meta.main', () => {
+		const meta = { ...import.meta, filename: process.argv[1] };
+		Reflect.deleteProperty(meta, 'main');
+		expect(isMainModule(meta as ImportMeta)).toBe(true);
+		expect(isMainModule({ ...meta, filename: '/different/module.ts' } as ImportMeta)).toBe(false);
+	});
+
 	it('is true when import.meta.main is set', () => {
 		const meta: ImportMeta = { ...import.meta, main: true };
 		expect(isMainModule(meta)).toBe(true);

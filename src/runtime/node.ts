@@ -77,6 +77,7 @@ interface NodeProcess {
 	};
 	/** Standard error stream with write. */
 	readonly stderr: {
+		readonly isTTY?: boolean;
 		on?(event: 'error', listener: (error: Error) => void): unknown;
 		write(data: string, callback?: (error?: Error | null) => void): unknown;
 	};
@@ -279,6 +280,7 @@ function createNodeAdapter(proc?: NodeProcess): RuntimeAdapter {
 		...(input.readSecret !== undefined ? { readSecret: input.readSecret } : {}),
 		readStdin: () => readNodeStdinAll(p, stdinIsTTY),
 		isTTY: p.stdout.isTTY === true,
+		stderrIsTTY: p.stderr.isTTY === true,
 		stdinIsTTY,
 		getTerminalSize: () => readNodeTerminalSize(p),
 		onTerminalResize: (listener) => onNodeTerminalResize(p, listener),

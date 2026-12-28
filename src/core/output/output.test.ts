@@ -240,6 +240,23 @@ describe('isHyperlinkSupported', () => {
 		expect(createOutput({ isTTY: false }).isHyperlinkSupported).toBe(false);
 	});
 
+	it.each([false, true])('applies the hyperlink policy to the palette with color=%s', (color) => {
+		const url = 'https://example.com/';
+		const linked = createOutput({ color, isTTY: false, hyperlinks: true });
+		const plain = createOutput({ color, isTTY: true, hyperlinks: false });
+		expect(linked.color.link(url, 'docs')).toBe(`\x1b]8;;${url}\x1b\\docs\x1b]8;;\x1b\\`);
+		expect(plain.color.link(url, 'docs')).toBe('docs');
+	});
+
+	it('keeps JSON string values plain on a TTY, including when links are forced', () => {
+		for (const options of [{}, { hyperlinks: true }]) {
+			const [out, captured] = createCaptureOutput({ isTTY: true, jsonMode: true, ...options });
+			out.json({ name: out.color.link('https://example.com/', 'Scotch Bonnet') });
+			expect(out.isHyperlinkSupported).toBe(false);
+			expect(JSON.parse(captured.stdout.join(''))).toEqual({ name: 'Scotch Bonnet' });
+		}
+	});
+
 	it('explicit hyperlinks option wins over isTTY', () => {
 		expect(createOutput({ isTTY: false, hyperlinks: true }).isHyperlinkSupported).toBe(true);
 		expect(createOutput({ isTTY: true, hyperlinks: false }).isHyperlinkSupported).toBe(false);

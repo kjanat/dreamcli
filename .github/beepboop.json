@@ -7,7 +7,7 @@
 			"versionFiles": [
 				{ "path": "CHANGELOG.md", "format": "keep-a-changelog" },
 				{
-					"path": "skills/cli-creation/SKILL.md",
+					"path": "skills/dreamcli/SKILL.md",
 					"format": "text",
 					"prefix": "`jsr:@kjanat/dreamcli@",
 					"suffix": "`"

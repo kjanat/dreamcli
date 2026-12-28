@@ -38,7 +38,7 @@ src/
 docs/                  # VitePress site. Prose in guide/ and concepts/
 examples/              # runnable examples, gh/ and pwsh-demo/ workspaces
 scripts/               # build, release, package checks, gh-project
-skills/cli-creation/   # published consumer skill
+skills/dreamcli/       # published consumer skill
 ```
 
 ## WHERE TO LOOK

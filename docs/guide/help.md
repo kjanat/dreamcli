@@ -199,9 +199,8 @@ The root-help header can wrap the program name and version in OSC 8 terminal
 hyperlinks (pointing at the repository and release tag). Explicit
 `--no-hyperlinks` / `--hyperlinks` flags take precedence, followed by
 `NO_HYPERLINKS`, then `FORCE_HYPERLINKS`, and finally TTY detection. When both
-environment variables are set, `NO_HYPERLINKS` wins. The same resolved decision is exposed to handlers as
-`out.isHyperlinkSupported`, so code rendering its own `out.color.link(...)`
-output can gate on it and keep escapes out of piped or opted-out contexts.
+environment variables are set, `NO_HYPERLINKS` wins. Handlers can format a link with `out.color.link(url, label)`. It follows
+the same hyperlink policy and returns the label alone when links are disabled.
 
 Set `.help({ commandHeader: true })` to show that same program and version
 header in command help and help topics. The header uses the URLs from
