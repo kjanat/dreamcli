@@ -154,6 +154,17 @@ export interface RunOptions {
 	readonly jsonMode?: boolean;
 
 	/**
+	 * Render framework errors as structured JSON on stdout without enabling
+	 * JSON output mode. Results, help, colors, and activity retain their
+	 * normal formatting. Like `out.json()`, errors are pretty-printed in a
+	 * terminal and compact when piped or in JSON mode.
+	 *
+	 * JSON mode always renders structured errors, regardless of this setting.
+	 * @defaultValue `false`
+	 */
+	readonly jsonErrors?: boolean;
+
+	/**
 	 * Whether stdout is connected to a TTY.
 	 *
 	 * Handlers can check {@linkcode Out.isTTY | out.isTTY} to decide whether to emit decorative

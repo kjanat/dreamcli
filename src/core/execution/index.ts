@@ -176,7 +176,9 @@ async function executeCommand(
 		const handler = command.handler;
 		if (handler === undefined) {
 			const error = missingActionError(schema);
-			out.error(error.message);
+			renderCLIError(out, error, options?.jsonMode === true || options?.jsonErrors === true, {
+				showSuggestion: false,
+			});
 			return { exitCode: 1, error };
 		}
 
@@ -222,16 +224,28 @@ async function executeCommand(
 		return { exitCode: getRequestedExitCode(out) ?? 0, error: undefined, skippedPathChecks };
 	} catch (error: unknown) {
 		const failure = asCLIError(error);
-		if (options?.jsonMode === true) {
-			out.json({ error: failure.toJSON() });
-		} else {
-			out.error(failure.message);
-			if (failure.suggest !== undefined) out.error(`Suggestion: ${failure.suggest}`);
-		}
+		renderCLIError(out, failure, options?.jsonMode === true || options?.jsonErrors === true);
 		return { exitCode: failure.exitCode, error: failure, skippedPathChecks };
 	} finally {
 		out.stopActive();
 		clearRequestedExitCode(out);
+	}
+}
+
+/** Render framework failures consistently across startup, dispatch, and execution. @internal */
+function renderCLIError(
+	out: Out,
+	error: CLIError,
+	json: boolean,
+	options?: { readonly prefix?: string; readonly showSuggestion?: boolean },
+): void {
+	if (json) {
+		out.json({ error: error.toJSON() });
+	} else {
+		out.error(`${options?.prefix ?? ''}${error.message}`);
+		if (options?.showSuggestion !== false && error.suggest !== undefined) {
+			out.error(`Suggestion: ${error.suggest}`);
+		}
 	}
 }
 
@@ -457,4 +471,5 @@ export {
 	executeCommand,
 	missingActionError,
 	prepareCommandInputs,
+	renderCLIError,
 };

@@ -17,7 +17,7 @@ import type { ConfigLoader } from '#internals/core/config/index.ts';
 import type { PackageJsonData } from '#internals/core/config/package-json.ts';
 import { CLIError } from '#internals/core/errors/index.ts';
 import type { CommandExecutionRequest } from '#internals/core/execution/index.ts';
-import { buildRunResult, executeCommand } from '#internals/core/execution/index.ts';
+import { buildRunResult, executeCommand, renderCLIError } from '#internals/core/execution/index.ts';
 import {
 	loadCompletion,
 	loadDynamicCompletion,
@@ -1070,6 +1070,7 @@ function buildCommandRunOptions(
 		...(options?.envPrefix !== undefined ? { envPrefix: options.envPrefix } : {}),
 		...(options?.verbosity !== undefined ? { verbosity: options.verbosity } : {}),
 		...(options?.jsonMode !== undefined ? { jsonMode: options.jsonMode } : {}),
+		...(options?.jsonErrors !== undefined ? { jsonErrors: options.jsonErrors } : {}),
 		...(options?.isTTY !== undefined ? { isTTY: options.isTTY } : {}),
 		...(options?.color !== undefined ? { color: options.color } : {}),
 		...(options?.out !== undefined ? { out: options.out } : {}),
@@ -1940,14 +1941,22 @@ class CLIBuilder {
 		});
 
 		if (preflight.kind === 'startup-error') {
-			if (preflight.jsonMode) {
-				adapter.stdout(`${JSON.stringify({ error: preflight.error.toJSON() })}\n`);
-			} else {
-				adapter.stderr(`Error: ${preflight.error.message}\n`);
-				if (preflight.error.suggest !== undefined) {
-					adapter.stderr(`Suggestion: ${preflight.error.suggest}\n`);
-				}
-			}
+			const isTTY = options?.isTTY ?? adapter.isTTY;
+			const out = createOutput({
+				stdout: adapter.stdout,
+				stderr: adapter.stderr,
+				jsonMode: preflight.jsonMode,
+				isTTY,
+				color: resolveExecutionColor({
+					...options,
+					env: options?.env ?? adapter.env,
+					jsonMode: preflight.jsonMode,
+					isTTY,
+				}),
+			});
+			renderCLIError(out, preflight.error, preflight.jsonMode || options?.jsonErrors === true, {
+				prefix: 'Error: ',
+			});
 			return exitAfterFlush(adapter, preflight.error.exitCode);
 		}
 
@@ -2045,12 +2054,7 @@ async function executeCLI(
 			const shell = planned.shell ?? detectShell(options?.env ?? {});
 			if (shell === undefined) {
 				const error = missingShellError(helpOptions.binName);
-				if (jsonMode) {
-					out.json({ error: error.toJSON() });
-				} else {
-					out.error(error.message);
-					out.error(`Suggestion: ${error.suggest}`);
-				}
+				renderCLIError(out, error, jsonMode || options?.jsonErrors === true);
 				return buildRunResult({ exitCode: error.exitCode, error }, captured);
 			}
 			const completionSchema =
@@ -2094,14 +2098,9 @@ async function executeCLI(
 		}
 
 		case 'dispatch-error': {
-			if (jsonMode) {
-				out.json({ error: planned.error.toJSON() });
-			} else {
-				out.error(planned.error.message);
-				if (planned.error.suggest !== undefined && planned.error.code !== 'NO_ACTION') {
-					out.error(`Suggestion: ${planned.error.suggest}`);
-				}
-			}
+			renderCLIError(out, planned.error, jsonMode || options?.jsonErrors === true, {
+				showSuggestion: planned.error.code !== 'NO_ACTION',
+			});
 			return buildRunResult({ exitCode: planned.error.exitCode, error: planned.error }, captured);
 		}
 
@@ -2207,7 +2206,7 @@ function prepareCLI(
 		...(envPrefix !== undefined ? { envPrefix } : {}),
 		plugins: compiled.plugins,
 		builtins: builder.schema.builtins,
-		...(jsonMode ? { jsonMode } : {}),
+		jsonMode,
 		...(verbosity !== undefined ? { verbosity } : {}),
 		...(flagSettings !== undefined ? { flags: flagSettings } : {}),
 	};

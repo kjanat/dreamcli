@@ -19,6 +19,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- Use `run({ jsonErrors: true })` to emit structured errors without disabling pretty terminal JSON, normal help, or other non-JSON-mode output.
+
 ## [5.9.0] - 2026-12-15
 
 ### Added

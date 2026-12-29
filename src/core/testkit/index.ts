@@ -21,7 +21,7 @@ import {
 	resolveRootJsonMode,
 	resolveRootVerbosity,
 } from '#internals/core/cli/root-output-flags.ts';
-import { buildRunResult, executeCommand } from '#internals/core/execution/index.ts';
+import { buildRunResult, executeCommand, renderCLIError } from '#internals/core/execution/index.ts';
 import { resolveExecutionColor } from '#internals/core/output/color.ts';
 import type { CapturedOutput, Verbosity } from '#internals/core/output/index.ts';
 import { createCaptureOutput } from '#internals/core/output/index.ts';
@@ -153,14 +153,7 @@ async function runCommandInternal(
 		!(builtinEnabled(options?.builtins, 'help') && requestsHelp(effectiveArgv, schema.helpTopics))
 	) {
 		const { error } = rootOutputFlags;
-		if (jsonMode) {
-			out.json({ error: error.toJSON() });
-		} else {
-			out.error(error.message);
-			if (error.suggest !== undefined) {
-				out.error(`Suggestion: ${error.suggest}`);
-			}
-		}
+		renderCLIError(out, error, jsonMode || options?.jsonErrors === true);
 		return buildRunResult({ exitCode: error.exitCode, error }, captured);
 	}
 
@@ -173,12 +166,7 @@ async function runCommandInternal(
 
 	// Thread the effective JSON mode into the executor so its error path renders
 	// structured JSON, matching dispatch where the planner sets `options.jsonMode`.
-	const effectiveOptions: InternalRunOptions | undefined =
-		options !== undefined
-			? { ...options, ...(jsonMode ? { jsonMode } : {}) }
-			: jsonMode
-				? { jsonMode }
-				: undefined;
+	const effectiveOptions: InternalRunOptions = { ...options, jsonMode };
 
 	const result = await executeCommand({
 		command: { handler: cmd.handler, steps: cmd._executionSteps },
@@ -186,7 +174,7 @@ async function runCommandInternal(
 		out,
 		schema,
 		meta,
-		...(effectiveOptions !== undefined ? { options: effectiveOptions } : {}),
+		options: effectiveOptions,
 	});
 
 	return buildRunResult(result, captured);

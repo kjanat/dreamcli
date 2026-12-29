@@ -36,6 +36,30 @@ plain text (`log`, `info`, `warn`, `error`) routes to stderr.
 wrapper script can append `--json=false` to turn a default off, and an invalid
 value fails with exit code 2.
 
+### JSON errors without JSON mode
+
+For a CLI that always returns JSON through `out.json()`, use
+`run({ jsonErrors: true })` to serialize framework errors on stdout without
+forcing JSON mode for the entire program:
+
+```ts twoslash
+import { cli, command } from '@kjanat/dreamcli';
+
+cli('catalog')
+  .command(
+    command('list').action(({ out }) =>
+      out.json({ packages: [] }),
+    ),
+  )
+  .run({ jsonErrors: true });
+```
+
+Results and errors retain indentation and syntax colors in a terminal, and
+are compact when piped. Help and version output remain in their normal format.
+Explicit `--json` still selects machine output mode; `--json=false` disables
+that mode without disabling the JSON error policy. The same option is
+available on `.execute()` and `runCommand()`.
+
 ## Exit Codes Without Error Output
 
 Use `out.setExitCode(code)` when a command should emit normal output but still
